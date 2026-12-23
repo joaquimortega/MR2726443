@@ -437,7 +437,6 @@ private lemma bound_anti {m n : ℕ} (hm : 3 ≤ m) (hmn : m ≤ n) :
   have hs : Real.sin (fejesTothAngle n) ≤ Real.sin (fejesTothAngle m) :=
     Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith [(angle_mem hn).1]) (angle_mem hm).2 hω
   have hs0 : 0 < Real.sin (fejesTothAngle n) := by linarith [half_lt_sin_angle hn]
-  have : 0 < Real.sin (fejesTothAngle m) := hs0.trans_le hs
   rw [fejesTothBound, fejesTothBound, cot_formula hm, cot_formula hn]
   refine Real.arccos_le_arccos (sub_le_sub_right ?_ 1)
   exact one_div_le_one_div_of_le (by positivity)
@@ -530,7 +529,6 @@ private lemma tendsto_sq_mul_angle :
 private lemma tendsto_sq_mul_one_sub_cos_bound :
     Tendsto (fun L : ℕ ↦ (L : ℝ) ^ 2 * (1 - Real.cos (fejesTothBound ((L + 1) ^ 2)))) atTop
       (𝓝 (kappa ^ 2 / 2)) := by
-  have := Real.pi_pos
   set f : ℝ → ℝ := fun ω ↦ 2 - (2 * Real.sin ω ^ 2)⁻¹ with hf
   have hf0 : f (Real.pi / 6) = 0 := by
     simp only [hf, Real.sin_pi_div_six]; norm_num
@@ -615,7 +613,6 @@ theorem IsFekete.exists_geoDist_le {L n : ℕ} (hL : 1 ≤ L) {z : Fin n → Sph
 
 private lemma normSurface_two_real_cap (z : Sph 2) {r : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ Real.pi) :
     (normSurface 2).real (cap z r) = (1 - Real.cos r) / 2 := by
-  have := Real.pi_pos
   rw [normSurface_real_eq, surface_two_real_cap z h0 h1, surface_two_real_univ]
   field_simp
   ring
