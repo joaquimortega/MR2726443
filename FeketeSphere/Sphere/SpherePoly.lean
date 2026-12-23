@@ -72,15 +72,6 @@ theorem mul_mem_polySpace {L M : ℕ} {P Q : C(Sph d, ℂ)} (hP : P ∈ polySpac
   exact mem_polySpace.2
     ⟨p * q, (MvPolynomial.totalDegree_mul p q).trans (add_le_add hp hq), map_mul _ _ _⟩
 
-/-- The `k`-th power of an element of `Π_L` belongs to `Π_{kL}`. -/
-theorem pow_mem_polySpace {L : ℕ} {P : C(Sph d, ℂ)} (hP : P ∈ polySpace d L) (k : ℕ) :
-    P ^ k ∈ polySpace d (k * L) := by
-  induction k with
-  | zero => simpa using one_mem_polySpace (d := d) 0
-  | succ k ih =>
-    rw [pow_succ, add_one_mul]
-    exact mul_mem_polySpace ih hP
-
 /-- The elements of `Π_0` are the constants. -/
 theorem exists_eq_const_of_mem_polySpace_zero {Q : C(Sph d, ℂ)} (hQ : Q ∈ polySpace d 0) :
     ∃ c : ℂ, ∀ u, Q u = c := by
@@ -152,47 +143,12 @@ def rot {a b : 𝔼 d} (h : IsONPair a b) (t : ℝ) (x : Sph d) : Sph d :=
 theorem rot_zero {a b : 𝔼 d} (h : IsONPair a b) (x : Sph d) : rot h 0 x = x :=
   Subtype.ext (by simp [rot, rotVec])
 
-/-- The rotations of one plane form a group: the angles add. -/
-theorem rot_add {a b : 𝔼 d} (h : IsONPair a b) (s t : ℝ) (x : Sph d) :
-    rot h (s + t) x = rot h s (rot h t x) := by
-  refine Subtype.ext ?_
-  change rotVec a b (s + t) x = rotVec a b s (rotVec a b t x)
-  rw [rotVec_eq a b s (rotVec a b t x), inner_rotVec_left h, inner_rotVec_right h, rotVec_eq,
-    rotVec_eq, Real.cos_add, Real.sin_add]
-  module
-
 /-- The rotation moves `a` along the great circle of `a` and `b`. -/
 theorem coe_rot_of_eq {a b : 𝔼 d} (h : IsONPair a b) (t : ℝ) {x : Sph d} (hx : (x : 𝔼 d) = a) :
     (rot h t x : 𝔼 d) = Real.cos t • a + Real.sin t • b := by
   change rotVec a b t x = _
   rw [rotVec_eq, hx, real_inner_self_eq_norm_sq, h.norm_left, h.inner_eq_zero]
   module
-
-/-- A rotation by the angle `t` moves no point of the sphere more than `|t|`. -/
-theorem dist_rot_le {a b : 𝔼 d} (h : IsONPair a b) (t : ℝ) (x : Sph d) :
-    dist (rot h t x) x ≤ |t| := by
-  have hx : ‖(x : 𝔼 d)‖ = 1 := by simp
-  set α := inner ℝ (x : 𝔼 d) a with hα
-  set β := inner ℝ (x : 𝔼 d) b with hβ
-  have hbessel : α ^ 2 + β ^ 2 ≤ 1 := by
-    have h0 := sq_nonneg ‖(x : 𝔼 d) - (α • a + β • b)‖
-    rw [norm_sub_sq_real, norm_sq_smul_add_smul h, inner_add_right, real_inner_smul_right,
-      real_inner_smul_right, ← hα, ← hβ, hx] at h0
-    linarith
-  have hsub : rotVec a b t x - (x : 𝔼 d) =
-      ((Real.cos t - 1) * α - Real.sin t * β) • a +
-        (Real.sin t * α + (Real.cos t - 1) * β) • b := by
-    rw [rotVec_eq, ← hα, ← hβ]
-    module
-  have hsq : dist (rot h t x) x ^ 2 = (2 - 2 * Real.cos t) * (α ^ 2 + β ^ 2) := by
-    change dist (rotVec a b t x) (x : 𝔼 d) ^ 2 = _
-    rw [dist_eq_norm, hsub, norm_sq_smul_add_smul h]
-    linear_combination (α ^ 2 + β ^ 2) * Real.sin_sq_add_cos_sq t
-  refine (sq_le_sq₀ dist_nonneg (abs_nonneg t)).1 ?_
-  rw [sq_abs, hsq]
-  have h1 := Real.one_sub_sq_div_two_le_cos (x := t)
-  have h2 := Real.cos_le_one t
-  exact (mul_le_of_le_one_right (by linarith) hbessel).trans (by linarith)
 
 /-! ### Derivatives along rotations -/
 
@@ -205,34 +161,6 @@ def angDeriv (i j : Fin (d + 1)) (q : MvPolynomial (Fin (d + 1)) ℂ) :
 `∑_{i,j} a_i b_j (X_i ∂_j - X_j ∂_i)`. -/
 def rotDeriv (a b : 𝔼 d) (q : MvPolynomial (Fin (d + 1)) ℂ) : MvPolynomial (Fin (d + 1)) ℂ :=
   ∑ i, ∑ j, .C ((a i * b j : ℝ) : ℂ) * angDeriv i j q
-
-/-- Multiplying a partial derivative by a variable does not increase the total degree. -/
-private theorem totalDegree_X_mul_pderiv_le (i j : Fin (d + 1))
-    (q : MvPolynomial (Fin (d + 1)) ℂ) :
-    (.X i * MvPolynomial.pderiv j q).totalDegree ≤ q.totalDegree := by
-  rcases eq_or_ne (MvPolynomial.pderiv j q) 0 with h | h
-  · simp [h]
-  have hq : q.totalDegree ≠ 0 := fun h0 ↦ h <| by
-    rw [MvPolynomial.totalDegree_eq_zero_iff_eq_C.1 h0, MvPolynomial.pderiv_C]
-  refine (MvPolynomial.totalDegree_mul _ _).trans ?_
-  have := MvPolynomial.totalDegree_pderiv_le j q
-  rw [MvPolynomial.totalDegree_X]
-  omega
-
-/-- An angular derivative does not increase the total degree. -/
-theorem totalDegree_angDeriv_le (i j : Fin (d + 1)) (q : MvPolynomial (Fin (d + 1)) ℂ) :
-    (angDeriv i j q).totalDegree ≤ q.totalDegree :=
-  (MvPolynomial.totalDegree_sub _ _).trans
-    (max_le (totalDegree_X_mul_pderiv_le i j q) (totalDegree_X_mul_pderiv_le j i q))
-
-/-- The derivative along rotations does not increase the total degree. -/
-theorem totalDegree_rotDeriv_le (a b : 𝔼 d) (q : MvPolynomial (Fin (d + 1)) ℂ) :
-    (rotDeriv a b q).totalDegree ≤ q.totalDegree := by
-  refine MvPolynomial.totalDegree_finsetSum_le fun i _ ↦
-    MvPolynomial.totalDegree_finsetSum_le fun j _ ↦ ?_
-  refine (MvPolynomial.totalDegree_mul _ _).trans ?_
-  rw [MvPolynomial.totalDegree_C, zero_add]
-  exact totalDegree_angDeriv_le i j q
 
 /-- For `i ≠ j` the angular derivative belongs to a pair of vectors of the canonical basis. -/
 theorem isONPair_single {i j : Fin (d + 1)} (hij : i ≠ j) :
@@ -379,25 +307,6 @@ theorem isTrig_evalSph_rot {a b : 𝔼 d} (h : IsONPair a b) {q : MvPolynomial (
   convert this using 1
   funext t
   simp [rot]
-
-/-- **Bernstein's inequality** on the sphere, with the constant `9`. -/
-theorem norm_evalSph_rotDeriv_le {a b : 𝔼 d} (h : IsONPair a b)
-    {q : MvPolynomial (Fin (d + 1)) ℂ} {L : ℕ} (hq : q.totalDegree ≤ L) :
-    ‖evalSph d (rotDeriv a b q)‖ ≤ 9 * L * ‖evalSph d q‖ := by
-  refine (ContinuousMap.norm_le _ (by positivity)).2 fun x ↦ ?_
-  have hb := (isTrig_evalSph_rot h hq x).norm_deriv_le
-    (fun t ↦ (evalSph d q).norm_coe_le_norm (rot h t x)) 0
-  rwa [(hasDerivAt_evalSph_rot h q x 0).deriv, rot_zero] at hb
-
-/-- Bernstein's inequality for the angular derivatives. -/
-theorem norm_evalSph_angDeriv_le (i j : Fin (d + 1)) {q : MvPolynomial (Fin (d + 1)) ℂ} {L : ℕ}
-    (hq : q.totalDegree ≤ L) : ‖evalSph d (angDeriv i j q)‖ ≤ 9 * L * ‖evalSph d q‖ := by
-  by_cases hij : i = j
-  · subst hij
-    rw [angDeriv, sub_self, map_zero, norm_zero]
-    positivity
-  rw [← rotDeriv_single]
-  exact norm_evalSph_rotDeriv_le (isONPair_single hij) hq
 
 /-- A polynomial of degree `≤ L` is Lipschitz with constant `18 L ‖Q‖`. -/
 theorem norm_sub_le_of_mem_polySpace (hd : 1 ≤ d) {L : ℕ} {Q : C(Sph d, ℂ)}

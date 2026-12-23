@@ -55,27 +55,6 @@ theorem MDoubling.measure_ball_le_of_dist (h : MDoubling D μ) {x y : X} {s t : 
 theorem MDoubling.mono (h : MDoubling D μ) {D' : ℝ≥0} (hD : D ≤ D') : MDoubling D' μ := fun x r hr ↦
   (h x r hr).trans (by gcongr)
 
-/-- A nonzero doubling measure charges every ball. -/
-theorem MDoubling.measure_ball_pos (h : MDoubling D μ) (hμ : μ ≠ 0) (x : X) {r : ℝ} (hr : 0 < r) :
-    0 < μ (ball x r) := by
-  refine pos_iff_ne_zero.2 fun h0 ↦ hμ (Measure.measure_univ_eq_zero.1 ?_)
-  rw [← iUnion_ball_nat x]
-  refine measure_iUnion_null fun n ↦ ?_
-  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt ((n : ℝ) / r) one_lt_two
-  rw [div_lt_iff₀ hr] at hk
-  exact le_antisymm ((h.measure_ball_le x k hk.le).trans (by simp [h0])) zero_le
-
-/-- The doubling constant of a nonzero finite measure is at least `1`. -/
-theorem MDoubling.one_le [IsFiniteMeasure μ] (h : MDoubling D μ) (hμ : μ ≠ 0) :
-    1 ≤ D := by
-  obtain ⟨x, -⟩ : (univ : Set X).Nonempty :=
-    nonempty_of_measure_ne_zero (μ := μ) (by simpa using hμ)
-  have h1 : 1 * μ (ball x 1) ≤ D * μ (ball x 1) := by
-    rw [one_mul]
-    exact (measure_mono (ball_subset_ball (by norm_num))).trans (h x 1 one_pos)
-  exact_mod_cast (ENNReal.mul_le_mul_iff_left (h.measure_ball_pos hμ x one_pos).ne'
-    (measure_ne_top _ _)).1 h1
-
 /-- A power bound in `ℝ` for two elements of `ℝ≥0`, read in `ℝ≥0∞`. -/
 theorem coe_pow_le_coe_mul_ofReal {a b : ℝ≥0} {n : ℕ} {y : ℝ} (h : (a : ℝ) ^ n ≤ b * y) :
     (a : ℝ≥0∞) ^ n ≤ b * ENNReal.ofReal y := by

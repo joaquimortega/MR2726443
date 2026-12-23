@@ -98,12 +98,6 @@ theorem dist_eq_two_mul_sin (u v : Sph d) : dist u v = 2 * Real.sin (geoDist u v
   rw [dist_sq_eq, hc]
   linear_combination (-2 : ℝ) * Real.sin_sq_add_cos_sq (geoDist u v / 2)
 
-/-- The inner product in terms of the chordal distance: `⟨u, v⟩ = 1 - ‖u - v‖² / 2`. -/
-theorem inner_eq_one_sub (u v : Sph d) :
-    inner ℝ (u : 𝔼 d) (v : 𝔼 d) = 1 - dist u v ^ 2 / 2 := by
-  rw [dist_sq_eq]
-  ring
-
 /-- The chord is shorter than the arc. -/
 theorem dist_le_geoDist (u v : Sph d) : dist u v ≤ geoDist u v := by
   have := Real.sin_le (x := geoDist u v / 2) (by linarith [geoDist_nonneg u v])
@@ -150,57 +144,6 @@ theorem ball_subset_cap (u : Sph d) (δ : ℝ) : ball u δ ⊆ cap u (2 * δ) :=
 theorem ball_half_subset_cap (u : Sph d) (δ : ℝ) : ball u (δ / 2) ⊆ cap u δ := by
   simpa only [mul_div_cancel₀ δ two_ne_zero] using ball_subset_cap u (δ / 2)
 
-/-- Every ball of the chordal metric is a geodesic ball. -/
-theorem exists_ball_eq_cap {δ : ℝ} (hδ : 0 < δ) :
-    ∃ δ', 0 < δ' ∧ ∀ u : Sph d, ball u δ = cap u δ' := by
-  rcases lt_or_ge 2 δ with h2 | h2
-  · refine ⟨4, by norm_num, fun u ↦ ?_⟩
-    ext v
-    have h1 : dist v u < δ := (dist_le_two v u).trans_lt h2
-    have h3 : geoDist u v < 4 := (geoDist_le_pi u v).trans_lt Real.pi_lt_four
-    exact iff_of_true h1 h3
-  have ha : 0 < Real.arcsin (δ / 2) := Real.arcsin_pos.2 (by linarith)
-  refine ⟨2 * Real.arcsin (δ / 2), by linarith, fun u ↦ ?_⟩
-  ext v
-  have h0 := geoDist_nonneg u v
-  have h1 := geoDist_le_pi u v
-  have key : geoDist u v / 2 < Real.arcsin (δ / 2) ↔ Real.sin (geoDist u v / 2) < δ / 2 :=
-    Real.lt_arcsin_iff_sin_lt ⟨by linarith [Real.pi_pos], by linarith⟩
-      ⟨by linarith, by linarith⟩
-  change dist v u < δ ↔ geoDist u v < 2 * Real.arcsin (δ / 2)
-  rw [dist_comm, dist_eq_two_mul_sin]
-  constructor
-  · intro h
-    linarith [key.2 (by linarith)]
-  · intro h
-    linarith [key.1 (by linarith)]
-
-/-- Every geodesic ball is a ball of the chordal metric. -/
-theorem exists_cap_eq_ball {δ : ℝ} (hδ : 0 < δ) :
-    ∃ δ', 0 < δ' ∧ ∀ u : Sph d, cap u δ = ball u δ' := by
-  rcases lt_or_ge Real.pi δ with h2 | h2
-  · refine ⟨3, by norm_num, fun u ↦ ?_⟩
-    ext v
-    have h1 : geoDist u v < δ := (geoDist_le_pi u v).trans_lt h2
-    have h3 : dist v u < 3 := (dist_le_two v u).trans_lt (by norm_num)
-    exact iff_of_true h1 h3
-  have hs : 0 < Real.sin (δ / 2) :=
-    Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith [Real.pi_pos])
-  refine ⟨2 * Real.sin (δ / 2), by linarith, fun u ↦ ?_⟩
-  ext v
-  have h0 := geoDist_nonneg u v
-  have h1 := geoDist_le_pi u v
-  have key : Real.sin (geoDist u v / 2) < Real.sin (δ / 2) ↔ geoDist u v / 2 < δ / 2 :=
-    Real.strictMonoOn_sin.lt_iff_lt ⟨by linarith [Real.pi_pos], by linarith⟩
-      ⟨by linarith [Real.pi_pos], by linarith⟩
-  change geoDist u v < δ ↔ dist v u < 2 * Real.sin (δ / 2)
-  rw [dist_comm, dist_eq_two_mul_sin]
-  constructor
-  · intro h
-    linarith [key.2 (by linarith)]
-  · intro h
-    linarith [key.1 (by linarith)]
-
 /-- An orthonormal pair of vectors of `ℝ^{d+1}`: an oriented great circle. -/
 structure IsONPair (a b : 𝔼 d) : Prop where
   /-- The first vector is a unit vector. -/
@@ -220,20 +163,6 @@ private theorem exists_unit_orthogonal (hd : 1 ≤ d) (u : Sph d) :
   obtain ⟨w, hw, hw0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
   refine ⟨‖w‖⁻¹ • w, norm_eq_of_mem_sphere u, norm_smul_inv_norm hw0, ?_⟩
   rw [real_inner_smul_right, Submodule.mem_orthogonal_singleton_iff_inner_right.1 hw, mul_zero]
-
-private theorem IsONPair.inner_circle {a b : 𝔼 d} (h : IsONPair a b) (s t : ℝ) :
-    inner ℝ (Real.cos s • a + Real.sin s • b) (Real.cos t • a + Real.sin t • b) =
-      Real.cos (s - t) := by
-  have hba : inner ℝ b a = 0 := by rw [real_inner_comm, h.inner_eq_zero]
-  simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
-    real_inner_self_eq_norm_sq, h.norm_left, h.norm_right, h.inner_eq_zero, hba, Real.cos_sub]
-  ring
-
-private theorem IsONPair.norm_circle {a b : 𝔼 d} (h : IsONPair a b) (s : ℝ) :
-    ‖Real.cos s • a + Real.sin s • b‖ = 1 := by
-  have h1 := h.inner_circle s s
-  rw [sub_self, Real.cos_zero, real_inner_self_eq_norm_sq] at h1
-  exact (sq_eq_sq₀ (norm_nonneg _) zero_le_one).1 (by rw [h1, one_pow])
 
 /-- For `d ≥ 1` there is a great circle through any two points `u`, `v` (also if `v = ± u`). -/
 theorem exists_isONPair (hd : 1 ≤ d) (u v : Sph d) : ∃ b : 𝔼 d, IsONPair (u : 𝔼 d) b ∧
@@ -263,39 +192,5 @@ theorem exists_isONPair (hd : 1 ≤ d) (u v : Sph d) : ∃ b : 𝔼 d, IsONPair 
     · rw [norm_smul, norm_inv, Real.norm_of_nonneg hsin, hnw, inv_mul_cancel₀ h0]
     · rw [real_inner_smul_right, huw, mul_zero]
     · rwa [smul_inv_smul₀ h0]
-
-/-- The point at geodesic distance `s` from `v` on an arc from `v` to `u`. -/
-theorem exists_geoDist_eq (hd : 1 ≤ d) (u v : Sph d) {s : ℝ} (hs : 0 ≤ s) (hs' : s ≤ geoDist v u) :
-    ∃ y : Sph d, geoDist v y = s ∧ geoDist y u = geoDist v u - s := by
-  obtain ⟨b, hb, hu⟩ := exists_isONPair hd v u
-  set θ := geoDist v u
-  have hθ : θ ≤ Real.pi := geoDist_le_pi v u
-  let y : Sph d := ⟨Real.cos s • (v : 𝔼 d) + Real.sin s • b,
-    mem_sphere_zero_iff_norm.2 (hb.norm_circle s)⟩
-  have hv : (v : 𝔼 d) = Real.cos 0 • (v : 𝔼 d) + Real.sin 0 • b := by simp
-  refine ⟨y, ?_, ?_⟩
-  · have h1 : inner ℝ (v : 𝔼 d) (y : 𝔼 d) = Real.cos s := by
-      have h := hb.inner_circle 0 s
-      rwa [← hv, zero_sub, Real.cos_neg] at h
-    rw [geoDist, h1, Real.arccos_cos hs (hs'.trans hθ)]
-  · have h1 : inner ℝ (y : 𝔼 d) (u : 𝔼 d) = Real.cos (θ - s) := by
-      have h := hb.inner_circle s θ
-      rw [← hu] at h
-      rw [← Real.cos_neg, neg_sub]
-      exact h
-    rw [geoDist, h1, Real.arccos_cos (by linarith) (by linarith)]
-
-/-- There is a point at any prescribed geodesic distance `s ∈ [0, π]`. -/
-theorem exists_geoDist_eq_of_le_pi (hd : 1 ≤ d) (u : Sph d) {s : ℝ} (hs : 0 ≤ s)
-    (hs' : s ≤ Real.pi) : ∃ y : Sph d, geoDist u y = s := by
-  obtain ⟨b, hb⟩ := exists_unit_orthogonal hd u
-  let y : Sph d := ⟨Real.cos s • (u : 𝔼 d) + Real.sin s • b,
-    mem_sphere_zero_iff_norm.2 (hb.norm_circle s)⟩
-  refine ⟨y, ?_⟩
-  have h1 : inner ℝ (u : 𝔼 d) (y : 𝔼 d) = Real.cos s := by
-    have h := hb.inner_circle 0 s
-    rw [zero_sub, Real.cos_neg] at h
-    simpa using h
-  rw [geoDist, h1, Real.arccos_cos hs hs']
 
 end FeketeSphere
