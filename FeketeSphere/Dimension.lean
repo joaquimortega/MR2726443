@@ -20,6 +20,9 @@ public import TauCeti.Analysis.MvPolynomial.Sphere
   `MvPolynomial.finrank_range_harmonicSphereRestriction` of Tau Ceti, and `dimPoly_eq` uses the
   factorial formula for `dim H_L` in `d + 2` variables
   (`MvPolynomial.finrank_harmonicSubmodule_mul`) instead of a sum of binomial coefficients.
+  Both are the shorter routes offered in the blueprint.
+* NOTEBOOK: p. 513 has `π_L ≃ L^d`; this needs `L ≥ 1`. With `L = 0` allowed, as in
+  `exists_dimPoly_bounds`, the comparison is with `(L + 1)^d`.
 -/
 
 @[expose] public noncomputable section
