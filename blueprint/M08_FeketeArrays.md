@@ -9,3 +9,5 @@
 
 ## Implementation notes
 - In `isMZ_comp` the bound `π_N ≤ Cπ_L` is not needed: `π_L ≤ π_N` gives the right inequality, and the left one uses Plancherel–Pólya at the degree `L`.
+- `IsFeketeArray.isMZ_comp` is the general-degree form of Theorem 2.1; `theorem2_1` is a consequence.
+- In Theorem 2.3 the inequality `N ≤ (1/ε+1)(k+1)` and the bound `π_L ≤ Mπ_N` are private lemmas.
