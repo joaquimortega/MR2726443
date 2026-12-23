@@ -447,7 +447,7 @@ theorem exists_le_count (hd : 1 ≤ d) {ε : ℝ} (hε : 0 < ε) :
 /-- A separated set with localized Lagrange functions in `Π_{L+[ηL]}` has at most
 `(1 + ε) π_L σ̃(B)` points in every cap `B` of radius at least `A/L`. -/
 theorem exists_count_le (hd : 1 ≤ d) {ε : ℝ} (hε : 0 < ε) :
-    ∃ m₀ : ℕ, ∃ η : ℝ, 0 < η ∧ η < 1 ∧ ∀ C δ : ℝ, 0 < δ → ∃ A : ℝ, 0 < A ∧ ∃ L₀ : ℕ, ∀ L : ℕ,
+    ∃ m₀ : ℕ, ∃ η : ℝ, 0 < η ∧ ∀ C δ : ℝ, 0 < δ → ∃ A : ℝ, 0 < A ∧ ∃ L₀ : ℕ, ∀ L : ℕ,
       L₀ ≤ L → ∀ (n : ℕ) (z : Fin n → Sph d), IsSepAt δ L z →
         HasLocalizedLagrange C m₀ L (L + ⌊η * L⌋₊) z → ∀ (u : Sph d) (r : ℝ), A / L ≤ r →
           (Nat.card {j // z j ∈ cap u r} : ℝ) ≤
@@ -456,16 +456,15 @@ theorem exists_count_le (hd : 1 ≤ d) {ε : ℝ} (hε : 0 < ε) :
   have he : 0 < e := lt_min hε one_pos
   have he1 : e ≤ 1 := min_le_right _ _
   have hee : e ≤ ε := min_le_left _ _
-  obtain ⟨η, hη, hη2, hηd⟩ : ∃ η : ℝ, 0 < η ∧ η < 1 ∧ (1 + 2 * η) ^ d < 1 + e / 4 := by
+  obtain ⟨η, hη, hηd⟩ : ∃ η : ℝ, 0 < η ∧ (1 + 2 * η) ^ d < 1 + e / 4 := by
     have hcont : ContinuousAt (fun η : ℝ ↦ (1 + 2 * η) ^ d) 0 := by fun_prop
-    have hev := hcont.eventually_lt_const (u := 1 + e / 4) (by norm_num; exact he)
-    have := (hev.filter_mono nhdsWithin_le_nhds).and
-      (Ioo_mem_nhdsGT (show (0:ℝ) < 1 by norm_num))
-    obtain ⟨η, h, h'⟩ := this.exists
-    exact ⟨η, h'.1, h'.2, h⟩
+    have hev := hcont.eventually_lt_const (u := 1 + e / 4) (by simpa using he)
+    obtain ⟨η, h, h'⟩ :=
+      ((hev.filter_mono nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Ioi 0))).exists
+    exact ⟨η, h', h⟩
   obtain ⟨m₀, hcard⟩ := exists_card_le hd
   obtain ⟨C₂, hsup⟩ := exists_isSupSampling_of_isFekete hd (1 / η + 2)
-  refine ⟨m₀, η, hη, hη2, fun C δ hδ ↦ ?_⟩
+  refine ⟨m₀, η, hη, fun C δ hδ ↦ ?_⟩
   obtain ⟨s, hs, hcmp⟩ := hcard C C₂ δ hδ
   obtain ⟨t, ht, _, hcap⟩ := exists_normSurface_cap_le_mul hd (η := e / 4) (by positivity)
   have hlim : Tendsto (fun L : ℕ ↦ ((L + 2 * ⌊η * L⌋₊ : ℕ) : ℝ) / L) atTop (𝓝 (1 + 2 * η)) := by

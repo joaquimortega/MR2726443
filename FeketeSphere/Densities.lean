@@ -151,7 +151,7 @@ theorem theorem3_2_interpolating (hd : 1 ≤ d) {Z : TriangularArray d} {p : ℝ
     (hZ : IsInterpolating p Z) : upperDensity Z ≤ 1 := by
   rw [← ENNReal.ofReal_one, upperDensity_le_iff Z zero_le_one]
   intro ε hε
-  obtain ⟨m₀, η, hη, -, h⟩ := exists_count_le hd hε
+  obtain ⟨m₀, η, hη, h⟩ := exists_count_le hd hε
   obtain ⟨δ, hδ, hsep⟩ := hZ.uniformlySeparated hd hp
   obtain ⟨C, hC⟩ := hZ.exists_hasLocalizedLagrange hd hp m₀ hη
   obtain ⟨A, -, L₀, h'⟩ := h C δ hδ
@@ -497,7 +497,7 @@ theorem IsFeketeArray.exists_count_bounds (hd : 1 ≤ d) {Z : TriangularArray d}
   obtain ⟨η₁, hη₁, hη₁2, hle⟩ := exists_le_count hd hε
   obtain ⟨C₁, hsamp⟩ := exists_isSupSampling_of_isFekete hd (1 / η₁)
   obtain ⟨A₁, -, L₁, h₁⟩ := hle C₁
-  obtain ⟨m₀, η₂, hη₂, -, hge⟩ := exists_count_le hd hε
+  obtain ⟨m₀, η₂, hη₂, hge⟩ := exists_count_le hd hε
   obtain ⟨C₂, hloc⟩ := exists_hasLocalizedLagrange_of_isFekete hd m₀ hη₂
   obtain ⟨A₂, -, L₂, h₂⟩ := hge C₂ 1 one_pos
   set L₀ := max L₁ L₂ + 1
