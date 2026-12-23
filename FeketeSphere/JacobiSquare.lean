@@ -5,7 +5,8 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import FeketeSphere.Separated
+public import FeketeSphere.CapMeasure
+public import FeketeSphere.Sphere.LocalBound
 public import AnalysisToolkit.Measures.DoublingIntegrals
 public import TauCeti.MeasureTheory.Integral.ContinuousMap
 
