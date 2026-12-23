@@ -87,14 +87,6 @@ theorem exists_sphPt_eq (u : Sph 2) : ∃ φ : ℝ, φ ∈ Ioc (-Real.pi) Real.p
   · change h = Real.cos (Real.arccos h)
     rw [hcos]
 
-/-- The spherical coordinates are continuous. -/
-theorem continuous_sphPt : Continuous fun x : ℝ × ℝ ↦ sphPt x.1 x.2 := by
-  refine Continuous.subtype_mk ((PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)) _
-  fin_cases i
-  · exact (by fun_prop : Continuous fun x : ℝ × ℝ ↦ Real.sin x.2 * Real.cos x.1)
-  · exact (by fun_prop : Continuous fun x : ℝ × ℝ ↦ Real.sin x.2 * Real.sin x.1)
-  · exact (by fun_prop : Continuous fun x : ℝ × ℝ ↦ Real.cos x.2)
-
 /-- Integration in `ℝ³`, the third coordinate being integrated first. -/
 private theorem lintegral_three {F : EuclideanSpace ℝ (Fin 3) → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ x, F x = ∫⁻ h : ℝ, ∫⁻ q : ℝ × ℝ, F !₂[q.1, q.2, h] := by

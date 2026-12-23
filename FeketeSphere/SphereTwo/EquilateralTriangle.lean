@@ -14,8 +14,8 @@ The angle `A` and the circumradius `R` of the equilateral spherical triangle of 
 (`IsEquilateral`), and the facts about it that are used for the area of a Voronoi cell:
 
 * `IsEquilateral.sq_le`: the spherical excess `3A - π` is at least `(√3/4) δ²`;
-* `IsEquilateral.not_three`: three points of a disc of radius `R` cannot be at mutual distances at
-  least `δ`, unless they are all on the boundary;
+* `IsEquilateral.not_three`: three points of a closed disc of radius `R`, two of them in the open
+  disc, are not at mutual distances at least `δ`;
 * `IsEquilateral.integral_segment_le`: the estimate of the area cut from a disc of radius `R` by one
   bisector.
 
@@ -258,8 +258,8 @@ private theorem cos_side_lt {R a b c : ℝ} (hR' : R < Real.pi / 2) (ha : 0 ≤ 
   have h8 := mul_nonneg h6 h7
   nlinarith [mul_le_mul h3 h4 h7 (h6.trans h3), mul_lt_mul h1 h2 h5 (h5.trans h1).le]
 
-/-- Three points at distance at most `R` from `u`, one of them at distance less than `R`, are not at
-mutual distances at least `δ`. -/
+/-- If `v`, `w`, `w'` are at distance at most `R` from `u`, `w` and `w'` at distance less than `R`,
+and `v` is at distance at least `δ` from `w` and from `w'`, then `d(w, w') < δ`. -/
 theorem IsEquilateral.not_three {δ A R : ℝ} (h : IsEquilateral δ A R) {u v w w' : Sph 2}
     (hv : geoDist u v ≤ R) (hw : geoDist u w < R) (hw' : geoDist u w' < R) (h₁ : δ ≤ geoDist v w)
     (h₂ : δ ≤ geoDist v w') : geoDist w w' < δ := by

@@ -672,7 +672,6 @@ private lemma exists_geoDist_le_of_large {Z : TriangularArray 2} (hZ : IsFeketeA
   obtain ⟨α, hαα₀, hα0, han⟩ := exists_radius_eventually_lt (c := c) (s := s) hk2 α₀
   refine ⟨α, hα0, ?_⟩
   set β := α + s with hβ
-  have : 0 < β := by linarith
   filter_upwards [hα₀ α hαα₀, han, eventually_ge_atTop 1,
     (tendsto_const_div_atTop_nhds_zero_nat s).eventually_lt_const
       (by positivity : (0 : ℝ) < 2 * Real.pi / 3),

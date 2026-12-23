@@ -188,7 +188,7 @@ private def arcIndicator (R t φ x : ℝ) : ℝ :=
   if Real.tan t / Real.tan R < Real.cos (x - φ) then 1 else 0
 
 /-- Half the angle `ψ = arccos (tan t / tan R)` of the arc. -/
-private lemma halfArc {R t : ℝ} (hR : R ∈ Ioo 0 (Real.pi / 2)) (ht : t ∈ Ioo 0 R) :
+private lemma half_arc_spec {R t : ℝ} (hR : R ∈ Ioo 0 (Real.pi / 2)) (ht : t ∈ Ioo 0 R) :
     0 < Real.tan t / Real.tan R ∧
       Real.arccos (Real.tan t / Real.tan R) ∈ Ioo 0 (Real.pi / 2) ∧
       Real.cos (Real.arccos (Real.tan t / Real.tan R)) = Real.tan t / Real.tan R ∧
@@ -206,7 +206,7 @@ private lemma halfArc {R t : ℝ} (hR : R ∈ Ioo 0 (Real.pi / 2)) (ht : t ∈ I
 
 private lemma cutArea_nonneg {R t : ℝ} (hR : R ∈ Ioo 0 (Real.pi / 2)) (ht : t ∈ Ioo 0 R)
     (φ x : ℝ) : 0 ≤ cutArea R t φ x := by
-  obtain ⟨hr0, -, hcψ, hrR⟩ := halfArc hR ht
+  obtain ⟨hr0, -, hcψ, hrR⟩ := half_arc_spec hR ht
   unfold cutArea
   split_ifs with hx
   · refine sub_nonneg.2 (cos_le_cos_arctan (ψ := Real.arccos (Real.tan t / Real.tan R)) hR ?_
@@ -245,7 +245,7 @@ private lemma intervalIntegrable_arcIndicator (R t φ a b : ℝ) :
 private lemma integral_arcIndicator {R t : ℝ} (hR : R ∈ Ioo 0 (Real.pi / 2)) (ht : t ∈ Ioo 0 R)
     (φ : ℝ) : ∫ x in (-Real.pi)..Real.pi, arcIndicator R t φ x =
       2 * Real.arccos (Real.tan t / Real.tan R) := by
-  obtain ⟨-, hψ, hcψ, -⟩ := halfArc hR ht
+  obtain ⟨-, hψ, hcψ, -⟩ := half_arc_spec hR ht
   refine (integral_arc hψ hcψ (fun _ ↦ 1) φ).trans ?_
   rw [intervalIntegral.integral_const, smul_eq_mul]
   ring
@@ -256,7 +256,7 @@ private lemma IsEquilateral.integral_cutArea_le {δ A R t : ℝ} (h : IsEquilate
     ∫ x in (-Real.pi)..Real.pi, cutArea R t φ x ≤
       2 * Real.arccos (Real.tan t / Real.tan R) * (Real.pi / (3 * A) - Real.cos R) := by
   have ht0 : 0 < t := lt_of_lt_of_le (half_pos h.side_mem.1) ht
-  obtain ⟨-, hψ, hcψ, hrR⟩ := halfArc h.radius_mem ⟨ht0, htR⟩
+  obtain ⟨-, hψ, hcψ, hrR⟩ := half_arc_spec h.radius_mem ⟨ht0, htR⟩
   have := integral_arc hψ hcψ
     (fun c ↦ Real.cos (Real.arctan (Real.tan t / c)) - Real.cos R) φ
   exact this.trans_le (h.integral_segment_le ht htR hψ (by rw [hcψ, hrR]))
@@ -276,7 +276,7 @@ private lemma IsEquilateral.sum_arcIndicator_le_one {δ A R : ℝ} (h : IsEquila
       geoDist (sphPt x R) w < R := by
     intro w hwN hx
     obtain ⟨ht0, htR⟩ := ht w hwN
-    obtain ⟨-, -, -, hrR⟩ := halfArc h.radius_mem (ht w hwN)
+    obtain ⟨-, -, -, hrR⟩ := half_arc_spec h.radius_mem (ht w hwN)
     have h1 := geoDist_lt_of_tan_lt (t := t w) (φ := φ w) (x := x) h.radius_mem
       ⟨ht0, htR.trans hR1⟩ (hrR.symm.trans_lt (mul_lt_mul_of_pos_left hx htanR))
     rwa [← hw w hwN] at h1
@@ -346,7 +346,7 @@ private lemma mem_cell_of_lt_slice {R : ℝ} (hR : R ∈ Ioo 0 (Real.pi / 2))
   rw [hd]
   by_cases hwN : w ∈ N
   · obtain ⟨ht0, htR⟩ := ht w hwN
-    obtain ⟨-, -, -, hrR⟩ := halfArc ⟨hR0, hR1⟩ (ht w hwN)
+    obtain ⟨-, -, -, hrR⟩ := half_arc_spec ⟨hR0, hR1⟩ (ht w hwN)
     have htan : 0 < Real.tan (t w) :=
       Real.tan_pos_of_pos_of_lt_pi_div_two ht0 (htR.trans hR1)
     have h1 := lt_geoDist_of_tan_lt (θ := θ) (t := t w) (φ := φ w) (x := x)
@@ -404,7 +404,6 @@ private theorem IsEquilateral.le_surface_cell_north {δ A R : ℝ} (h : IsEquila
       (surface 2).real
         {u | geoDist northPole u < R ∧ ∀ w ∈ W, geoDist northPole u < geoDist w u} := by
   have hδ0 := h.side_mem.1
-  have : 0 < Real.pi := Real.pi_pos
   choose φ _ hφ using exists_sphPt_eq
   set t : Sph 2 → ℝ := fun w ↦ geoDist northPole w / 2 with ht
   set N := W.filter fun w ↦ geoDist northPole w < 2 * R

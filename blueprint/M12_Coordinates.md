@@ -12,3 +12,4 @@ On the other hand `ℝ³ ≅ ℝ²×ℝ` (`EuclideanSpace` with its volume-prese
 - `g` is extended to `ℝ³` with `Function.extend`.
 - `lintegral_Ioo_sin` is public because `SphereTwo/Cell` uses it.
 
+- `continuous_sphPt` was not used and is removed.
