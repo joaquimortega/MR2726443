@@ -6,19 +6,20 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FeketeSphere.CapMeasure
-public import Mathlib.Analysis.SpecialFunctions.PolarCoord
 
 /-!
 # Spherical coordinates in `𝕊²` (M12)
 
-`∫ g dσ = ∫_{-π}^{π} ∫_0^π g(φ, θ) sin θ dθ dφ`, and the measure of the caps of `𝕊²`.
+`∫ g dσ = ∫_{-π}^{π} ∫_0^π g(φ, θ) sin θ dθ dφ` (`lintegral_surface_two`), and the measure of
+`𝕊²` and of its caps (`surface_two_real_univ`, `surface_two_real_cap`).
 
-## Implementation notes
+The integral of `x ↦ g(x/|x|)` over the unit ball of `ℝ³` is computed in two ways: in polar
+coordinates of `ℝ³`, and in spherical coordinates obtained by two successive changes to polar
+coordinates of the plane (`lintegral_eq_lintegral_sphPt`). Both sides carry the same factor
+`∫_0^1 R² dR`, which is cancelled without being evaluated.
 
-The integral of `x ↦ g(x/|x|)` over the unit ball of `ℝ³` is computed in two ways. Both sides
-carry the same factor `∫_0^1 R² dR`, which is cancelled without being evaluated.
-The function `g` is extended to `ℝ³` with `Function.extend`. The helper `lintegral_Ioo_sin` is
-public because `FeketeSphere.SphereTwo.Cell` uses it.
+Reference: J. Marzo, J. Ortega-Cerdà, *Equidistribution of Fekete points on the sphere*,
+Constr. Approx. 32 (2010), 513–521 (pp. 520–521 work in `𝕊²`).
 -/
 
 @[expose] public noncomputable section
@@ -38,6 +39,7 @@ def sphPt (φ θ : ℝ) : Sph 2 :=
 /-- The north pole. -/
 def northPole : Sph 2 := sphPt 0 0
 
+/-- The inner product of two points of `𝕊²` in spherical coordinates. -/
 theorem inner_sphPt (φ θ φ' θ' : ℝ) :
     inner ℝ (sphPt φ θ : EuclideanSpace ℝ (Fin 3)) (sphPt φ' θ' : EuclideanSpace ℝ (Fin 3)) =
       Real.sin θ * Real.sin θ' * Real.cos (φ - φ') + Real.cos θ * Real.cos θ' := by
@@ -45,11 +47,14 @@ theorem inner_sphPt (φ θ φ' θ' : ℝ) :
     Matrix.cons_val, Real.cos_sub]
   ring
 
+/-- The colatitude is the distance to the north pole. -/
 theorem geoDist_northPole_sphPt (φ : ℝ) {θ : ℝ} (h0 : 0 ≤ θ) (h1 : θ ≤ Real.pi) :
     geoDist northPole (sphPt φ θ) = θ := by
   rw [geoDist, northPole, inner_sphPt]
   simp [Real.arccos_cos h0 h1]
 
+/-- Every point of `𝕊²` has spherical coordinates, with its distance to the north pole as
+colatitude. -/
 theorem exists_sphPt_eq (u : Sph 2) : ∃ φ : ℝ, φ ∈ Ioc (-Real.pi) Real.pi ∧
     u = sphPt φ (geoDist northPole u) := by
   set x := (u : EuclideanSpace ℝ (Fin 3)) 0 with hx
@@ -82,6 +87,7 @@ theorem exists_sphPt_eq (u : Sph 2) : ∃ φ : ℝ, φ ∈ Ioc (-Real.pi) Real.p
   · change h = Real.cos (Real.arccos h)
     rw [hcos]
 
+/-- The spherical coordinates are continuous. -/
 theorem continuous_sphPt : Continuous fun x : ℝ × ℝ ↦ sphPt x.1 x.2 := by
   refine Continuous.subtype_mk ((PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)) _
   fin_cases i
@@ -165,7 +171,57 @@ private theorem lintegral_halfPlane {f : ℝ → ℝ → ℝ≥0∞} (hf : Measu
       simp only [hG, indicator_of_notMem hm, mul_zero, Pi.zero_apply]
     · rw [indicator_of_notMem hθ']
 
-/-- **Integration in spherical coordinates.** -/
+/-- Integration in `ℝ³` in spherical coordinates. -/
+private theorem lintegral_eq_lintegral_sphPt {F : EuclideanSpace ℝ (Fin 3) → ℝ≥0∞}
+    (hF : Measurable F) :
+    ∫⁻ x, F x = ∫⁻ φ in Ioo (-Real.pi) Real.pi, ∫⁻ θ in Ioo 0 Real.pi,
+      (∫⁻ R in Ioi (0 : ℝ),
+        ENNReal.ofReal (R ^ 2) * F (R • (sphPt φ θ : EuclideanSpace ℝ (Fin 3)))) *
+        ENNReal.ofReal (Real.sin θ) := by
+  have hv : Measurable fun p : ℝ × ℝ × ℝ ↦ F !₂[p.2.1, p.2.2, p.1] :=
+    hF.comp ((PiLp.continuous_toLp 2 _).comp (by fun_prop)).measurable
+  have hw : Measurable fun p : ℝ × ℝ × ℝ ↦
+      F !₂[p.2.2 * Real.cos p.1, p.2.2 * Real.sin p.1, p.2.1] :=
+    hv.comp (f := fun p : ℝ × ℝ × ℝ ↦
+      (p.2.1, p.2.2 * Real.cos p.1, p.2.2 * Real.sin p.1)) (by fun_prop)
+  have hk : Measurable fun p : ℝ × ℝ × ℝ ↦
+      ENNReal.ofReal p.2.2 * F !₂[p.2.2 * Real.cos p.1, p.2.2 * Real.sin p.1, p.2.1] :=
+    (measurable_snd.comp measurable_snd).ennreal_ofReal.mul hw
+  have hk' : Measurable fun p : ℝ × ℝ ↦ ∫⁻ s in Ioi (0 : ℝ),
+      ENNReal.ofReal s * F !₂[s * Real.cos p.1, s * Real.sin p.1, p.2] :=
+    Measurable.lintegral_prod_right' (ν := volume.restrict (Ioi (0 : ℝ)))
+      (f := fun q : (ℝ × ℝ) × ℝ ↦
+        ENNReal.ofReal q.2 * F !₂[q.2 * Real.cos q.1.1, q.2 * Real.sin q.1.1, q.1.2])
+      (hk.comp MeasurableEquiv.prodAssoc.measurable)
+  have h1 : ∫⁻ x, F x = ∫⁻ φ in Ioo (-Real.pi) Real.pi, ∫⁻ h : ℝ, ∫⁻ s in Ioi (0 : ℝ),
+      ENNReal.ofReal s * F !₂[s * Real.cos φ, s * Real.sin φ, h] := by
+    have h0 : ∀ h : ℝ, ∫⁻ q : ℝ × ℝ, F !₂[q.1, q.2, h] =
+        ∫⁻ φ in Ioo (-Real.pi) Real.pi, ∫⁻ s in Ioi (0 : ℝ),
+          ENNReal.ofReal s * F !₂[s * Real.cos φ, s * Real.sin φ, h] :=
+      fun h ↦ lintegral_plane (f := fun q : ℝ × ℝ ↦ F !₂[q.1, q.2, h])
+        (hv.comp (f := fun q : ℝ × ℝ ↦ (h, q)) measurable_prodMk_left)
+    have hsw : Measurable (Function.uncurry fun h φ : ℝ ↦ ∫⁻ s in Ioi (0 : ℝ),
+        ENNReal.ofReal s * F !₂[s * Real.cos φ, s * Real.sin φ, h]) :=
+      hk'.comp (f := fun p : ℝ × ℝ ↦ (p.2, p.1)) measurable_swap
+    simp only [lintegral_three hF, h0]
+    exact lintegral_lintegral_swap hsw.aemeasurable
+  rw [h1]
+  refine lintegral_congr fun φ ↦ ?_
+  have hf : Measurable (Function.uncurry fun s h : ℝ ↦
+      F !₂[s * Real.cos φ, s * Real.sin φ, h]) :=
+    hv.comp (f := fun p : ℝ × ℝ ↦ (p.2, p.1 * Real.cos φ, p.1 * Real.sin φ)) (by fun_prop)
+  rw [lintegral_halfPlane hf]
+  refine lintegral_congr fun θ ↦ ?_
+  have hpt : ∀ R : ℝ, !₂[R * Real.sin θ * Real.cos φ, R * Real.sin θ * Real.sin φ,
+      R * Real.cos θ] = R • (sphPt φ θ : EuclideanSpace ℝ (Fin 3)) := by
+    intro R
+    refine PiLp.ext fun i ↦ ?_
+    fin_cases i <;> simp [sphPt, mul_assoc]
+  simp only [hpt]
+  rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
+
+/-- **Integration in spherical coordinates**: `∫ g dσ = ∫_{-π}^{π} ∫_0^π g(φ, θ) sin θ dθ dφ`.
+-/
 theorem lintegral_surface_two {g : Sph 2 → ℝ≥0∞} (hg : Measurable g) :
     ∫⁻ u, g u ∂(surface 2) = ∫⁻ φ in Ioo (-Real.pi) Real.pi, ∫⁻ θ in Ioo 0 Real.pi,
       g (sphPt φ θ) * ENNReal.ofReal (Real.sin θ) := by
@@ -217,47 +273,10 @@ theorem lintegral_surface_two {g : Sph 2 → ℝ≥0∞} (hg : Measurable g) :
     exact hrad u
   have hB : ∫⁻ x, F x = c * ∫⁻ φ in Ioo (-Real.pi) Real.pi, ∫⁻ θ in Ioo 0 Real.pi,
       g (sphPt φ θ) * ENNReal.ofReal (Real.sin θ) := by
-    have hv : Measurable fun p : ℝ × ℝ × ℝ ↦ F !₂[p.2.1, p.2.2, p.1] :=
-      hFm.comp ((PiLp.continuous_toLp 2 _).comp (by fun_prop)).measurable
-    have hw : Measurable fun p : ℝ × ℝ × ℝ ↦
-        F !₂[p.2.2 * Real.cos p.1, p.2.2 * Real.sin p.1, p.2.1] :=
-      hv.comp (f := fun p : ℝ × ℝ × ℝ ↦
-        (p.2.1, p.2.2 * Real.cos p.1, p.2.2 * Real.sin p.1)) (by fun_prop)
-    have hk : Measurable fun p : ℝ × ℝ × ℝ ↦
-        ENNReal.ofReal p.2.2 * F !₂[p.2.2 * Real.cos p.1, p.2.2 * Real.sin p.1, p.2.1] :=
-      (measurable_snd.comp measurable_snd).ennreal_ofReal.mul hw
-    have hk' : Measurable fun p : ℝ × ℝ ↦ ∫⁻ s in Ioi (0 : ℝ),
-        ENNReal.ofReal s * F !₂[s * Real.cos p.1, s * Real.sin p.1, p.2] :=
-      Measurable.lintegral_prod_right' (ν := volume.restrict (Ioi (0 : ℝ)))
-        (f := fun q : (ℝ × ℝ) × ℝ ↦
-          ENNReal.ofReal q.2 * F !₂[q.2 * Real.cos q.1.1, q.2 * Real.sin q.1.1, q.1.2])
-        (hk.comp MeasurableEquiv.prodAssoc.measurable)
-    have h1 : ∫⁻ x, F x = ∫⁻ φ in Ioo (-Real.pi) Real.pi, ∫⁻ h : ℝ, ∫⁻ s in Ioi (0 : ℝ),
-        ENNReal.ofReal s * F !₂[s * Real.cos φ, s * Real.sin φ, h] := by
-      have h0 : ∀ h : ℝ, ∫⁻ q : ℝ × ℝ, F !₂[q.1, q.2, h] =
-          ∫⁻ φ in Ioo (-Real.pi) Real.pi, ∫⁻ s in Ioi (0 : ℝ),
-            ENNReal.ofReal s * F !₂[s * Real.cos φ, s * Real.sin φ, h] :=
-        fun h ↦ lintegral_plane (f := fun q : ℝ × ℝ ↦ F !₂[q.1, q.2, h])
-          (hv.comp (f := fun q : ℝ × ℝ ↦ (h, q)) measurable_prodMk_left)
-      have hsw : Measurable (Function.uncurry fun h φ : ℝ ↦ ∫⁻ s in Ioi (0 : ℝ),
-          ENNReal.ofReal s * F !₂[s * Real.cos φ, s * Real.sin φ, h]) :=
-        hk'.comp (f := fun p : ℝ × ℝ ↦ (p.2, p.1)) measurable_swap
-      simp only [lintegral_three hFm, h0]
-      exact lintegral_lintegral_swap hsw.aemeasurable
-    rw [h1, ← lintegral_const_mul' c _ hctop]
+    rw [lintegral_eq_lintegral_sphPt hFm, ← lintegral_const_mul' c _ hctop]
     refine lintegral_congr fun φ ↦ ?_
-    have hf : Measurable (Function.uncurry fun s h : ℝ ↦
-        F !₂[s * Real.cos φ, s * Real.sin φ, h]) :=
-      hv.comp (f := fun p : ℝ × ℝ ↦ (p.2, p.1 * Real.cos φ, p.1 * Real.sin φ)) (by fun_prop)
-    rw [lintegral_halfPlane hf, ← lintegral_const_mul' c _ hctop]
-    refine lintegral_congr fun θ ↦ ?_
-    have hpt : ∀ R : ℝ, !₂[R * Real.sin θ * Real.cos φ, R * Real.sin θ * Real.sin φ,
-        R * Real.cos θ] = R • (sphPt φ θ : EuclideanSpace ℝ (Fin 3)) := by
-      intro R
-      refine PiLp.ext fun i ↦ ?_
-      fin_cases i <;> simp [sphPt, mul_assoc]
-    simp only [hpt]
-    rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top, hrad, mul_assoc]
+    rw [← lintegral_const_mul' c _ hctop]
+    exact lintegral_congr fun θ ↦ by rw [hrad, mul_assoc]
   exact (ENNReal.mul_right_inj hc0 hctop).1 (hA.symm.trans hB)
 
 /-- `∫_0^r sin θ dθ = 1 - cos r`, for the lower integral. -/
