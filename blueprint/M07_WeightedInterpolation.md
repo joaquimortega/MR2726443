@@ -10,5 +10,9 @@
    Every function on `Fin n` is a simple function (`SimpleFunc.ofFinite`). Conclusion raised to the power `q`. For `q = 1` it is 3. (`eLpNormEssSup_ennreal_smul_measure`, `eLpNormEssSup_count` for `q=∞`.)
 
 ## Implementation notes
-- The bound `∫p(⟨u,w⟩)dσ(u) ≤ C/π_N` and the pointwise bound `|Q[v](u)| ≤ ∑_j|v_j|p(⟨u,z_j⟩)` are private lemmas, shared by the two endpoint estimates.
-- Inequality (2) is ported from the referee's `ineq2` (`scratch/rv2_c.lean`).
+- The bound `∫p(⟨u,w⟩)dσ(u) ≤ C/π_N` is the public lemma `exists_integral_peakPoly_inner_le` (used by the two endpoint
+  estimates and by M09.4); the pointwise bound `|Q[v](u)| ≤ ∑_j|v_j|p(⟨u,z_j⟩)` is private.
+- `π_N ≤ C(m+1)^d` if `N+1 ≤ A(m+1)` is `exists_dimPoly_le_mul_pow`, also used in M08 (Theorem 2.3).
+- Inequality (2) is ported from the referee's `ineq2` (`scratch/rv2_c.lean`). Riesz–Thorin is applied on `Fin n` with the
+  counting measure multiplied by `π_N⁻¹`. The two `L^r` norms and the bound for `q = ∞` are private lemmas; the norms follow
+  from Mathlib's `MemLp.eLpNorm_eq_integral_rpow_norm`.

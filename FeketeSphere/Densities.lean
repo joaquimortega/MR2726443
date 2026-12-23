@@ -11,18 +11,10 @@ public import FeketeSphere.Comparison
 # Densities (M10)
 
 Theorem 3.2 (J. Marzo), the densities of the arrays of Fekete points and of their perturbations, and
-Corollary 3.4.
-
-## Implementation notes
-
-* The changes of degrees (M10.3 and M10.4) follow from two private lemmas, `lower_transfer` and
-  `upper_transfer`, which compare the numbers of points at two sequences of degrees.
-* NOTEBOOK: the sequence `[(1+ε)L]` used in the paper skips integers; `density_eq_one` uses also
-  `[(1+ε)L] + 1`.
-* NOTEBOOK: the density of `𝒵([(1+ε)L])` is `(1+ε)^d`, not `1+ε`; in Corollary 3.4 the
-  perturbation parameter is chosen accordingly.
-* SIMPLIFICATION: `density_eq_one` also follows from `exists_count_bounds`, whose proof does not
-  use Theorems 2.1, 2.3 and 3.2.
+Corollary 3.4 of J. Marzo and J. Ortega-Cerdà, *Equidistribution of Fekete points on the sphere*.
+Theorem 3.2 follows from the comparison of M09. The densities of the arrays `𝒵(m(L))`,
+`m(L) / L → t`, are related to those of `𝒵` by comparing the numbers of points in caps of comparable
+radii; with Theorems 2.1, 2.3 and 3.2 this gives that Fekete arrays have density one.
 -/
 
 @[expose] public noncomputable section
@@ -34,39 +26,35 @@ namespace FeketeSphere
 
 variable {d : ℕ}
 
+/-- The quotient of Definition 3.1 as a nonnegative real number. -/
+private theorem densityQuotient_eq_ofReal (Z : TriangularArray d) {α : ℝ} {L : ℕ} (hα : 0 < α)
+    (hL : 1 ≤ L) (z : Sph d) : densityQuotient Z α L z = ENNReal.ofReal
+      ((Z.count L z (α / L) : ℝ) / dimPoly d L / (normSurface d).real (cap z (α / L))) := by
+  have hs := normSurface_cap_pos z (div_pos hα (Nat.cast_pos.2 hL))
+  have hπ : (0:ℝ) < dimPoly d L := by exact_mod_cast dimPoly_pos d L
+  rw [ENNReal.ofReal_div_of_pos hs, ENNReal.ofReal_div_of_pos hπ, ENNReal.ofReal_natCast,
+    ENNReal.ofReal_natCast, ofReal_measureReal]
+  rfl
+
 /-- `b ≤` the quotient of Definition 3.1, as an inequality for the number of points. -/
 private theorem ofReal_le_densityQuotient_iff (Z : TriangularArray d) {α b : ℝ} {L : ℕ}
     (hα : 0 < α) (hL : 1 ≤ L) (z : Sph d) :
     ENNReal.ofReal b ≤ densityQuotient Z α L z ↔
       b * dimPoly d L * (normSurface d).real (cap z (α / L)) ≤ Z.count L z (α / L) := by
-  have hL' : (0:ℝ) < L := by exact_mod_cast hL
-  have hs := normSurface_cap_pos z (div_pos hα hL')
+  have hs := normSurface_cap_pos z (div_pos hα (Nat.cast_pos.2 hL))
   have hπ : (0:ℝ) < dimPoly d L := by exact_mod_cast dimPoly_pos d L
-  have e : densityQuotient Z α L z =
-      ENNReal.ofReal
-        ((Z.count L z (α / L) : ℝ) / dimPoly d L / (normSurface d).real (cap z (α / L))) := by
-    rw [ENNReal.ofReal_div_of_pos hs, ENNReal.ofReal_div_of_pos hπ, ENNReal.ofReal_natCast,
-      ENNReal.ofReal_natCast, ofReal_measureReal]
-    rfl
-  rw [e, ENNReal.ofReal_le_ofReal_iff (by positivity), le_div_iff₀ hs, le_div_iff₀ hπ]
-  constructor <;> intro h <;>
-    linarith [mul_right_comm b ((normSurface d).real (cap z (α / L))) (dimPoly d L : ℝ)]
+  rw [densityQuotient_eq_ofReal Z hα hL, ENNReal.ofReal_le_ofReal_iff (by positivity),
+    le_div_iff₀ hs, le_div_iff₀ hπ, mul_right_comm]
 
 /-- The quotient of Definition 3.1 `≤ b`, as an inequality for the number of points. -/
 private theorem densityQuotient_le_ofReal_iff (Z : TriangularArray d) {α b : ℝ} (hb : 0 ≤ b)
     {L : ℕ} (hα : 0 < α) (hL : 1 ≤ L)
     (z : Sph d) : densityQuotient Z α L z ≤ ENNReal.ofReal b ↔
       (Z.count L z (α / L) : ℝ) ≤ b * dimPoly d L * (normSurface d).real (cap z (α / L)) := by
-  have hL' : (0:ℝ) < L := by exact_mod_cast hL
-  have hs := normSurface_cap_pos z (div_pos hα hL')
+  have hs := normSurface_cap_pos z (div_pos hα (Nat.cast_pos.2 hL))
   have hπ : (0:ℝ) < dimPoly d L := by exact_mod_cast dimPoly_pos d L
-  have e : densityQuotient Z α L z =
-      ENNReal.ofReal
-        ((Z.count L z (α / L) : ℝ) / dimPoly d L / (normSurface d).real (cap z (α / L))) := by
-    rw [ENNReal.ofReal_div_of_pos hs, ENNReal.ofReal_div_of_pos hπ, ENNReal.ofReal_natCast,
-      ENNReal.ofReal_natCast, ofReal_measureReal]
-    rfl
-  rw [e, ENNReal.ofReal_le_ofReal_iff hb, div_le_iff₀ hs, div_le_iff₀ hπ, mul_right_comm]
+  rw [densityQuotient_eq_ofReal Z hα hL, ENNReal.ofReal_le_ofReal_iff hb, div_le_iff₀ hs,
+    div_le_iff₀ hπ, mul_right_comm]
 
 /-- Meaning of `D⁻(𝒵) ≥ a`. -/
 theorem le_lowerDensity_iff (Z : TriangularArray d) {a : ℝ} :
@@ -132,6 +120,7 @@ theorem upperDensity_le_iff (Z : TriangularArray d) {a : ℝ} (ha : 0 ≤ a) :
         ((le_max_right _ _).trans hα)) hL1 z).2 (hL z)
     refine h2.trans (ENNReal.ofReal_add_le.trans (by gcongr; simp))
 
+/-- `D⁻(𝒵) ≤ D⁺(𝒵)`. -/
 theorem lowerDensity_le_upperDensity (Z : TriangularArray d) :
     lowerDensity Z ≤ upperDensity Z := by
   have := nonempty_sph d
@@ -162,7 +151,7 @@ theorem theorem3_2_interpolating (hd : 1 ≤ d) {Z : TriangularArray d} {p : ℝ
     (hZ : IsInterpolating p Z) : upperDensity Z ≤ 1 := by
   rw [← ENNReal.ofReal_one, upperDensity_le_iff Z zero_le_one]
   intro ε hε
-  obtain ⟨m₀, η, hη, -, h⟩ := exists_count_le hd hε
+  obtain ⟨m₀, η, hη, h⟩ := exists_count_le hd hε
   obtain ⟨δ, hδ, hsep⟩ := hZ.uniformlySeparated hd hp
   obtain ⟨C, hC⟩ := hZ.exists_hasLocalizedLagrange hd hp m₀ hη
   obtain ⟨A, -, L₀, h'⟩ := h C δ hδ
@@ -173,8 +162,8 @@ theorem theorem3_2_interpolating (hd : 1 ≤ d) {Z : TriangularArray d} {p : ℝ
 /-- The number of points in a cap is monotone in the radius. -/
 private theorem count_mono (Z : TriangularArray d) (N : ℕ) (z : Sph d) {r r' : ℝ} (h : r ≤ r') :
     Z.count N z r ≤ Z.count N z r' :=
-  Nat.card_le_card_of_injective (fun j ↦ ⟨j.val, lt_of_lt_of_le j.property h⟩)
-    fun _ _ hj ↦ Subtype.ext (Subtype.mk.inj hj)
+  Nat.card_mono (s := {j | Z.pt N j ∈ cap z r}) (t := {j | Z.pt N j ∈ cap z r'})
+    (Set.toFinite _) fun _ hj ↦ lt_of_lt_of_le (b := r) hj h
 
 /-- The number of points of the generation `L` of `𝒵 ∘ m`. -/
 private theorem count_comp (Z : TriangularArray d) (m : ℕ → ℕ) (hm : Tendsto m atTop atTop)
@@ -427,7 +416,6 @@ private theorem exists_floor_add_eq {ε : ℝ} (h0 : 0 < ε) (h1 : ε ≤ 1) (N 
 private theorem exists_floor_eq {ε : ℝ} (h0 : 0 < ε) (h1 : ε < 1) (N : ℕ) :
     ∃ L : ℕ, ⌊(1 - ε) * (L : ℝ)⌋₊ = N := by
   have ht : 0 < 1 - ε := by linarith
-  classical
   have hex : ∃ L : ℕ, N ≤ ⌊(1 - ε) * (L : ℝ)⌋₊ := by
     obtain ⟨L, hL⟩ := exists_nat_ge ((N : ℝ) / (1 - ε))
     exact ⟨L, Nat.le_floor (by rwa [div_le_iff₀' ht] at hL)⟩
@@ -442,11 +430,6 @@ private theorem exists_floor_eq {ε : ℝ} (h0 : 0 < ε) (h1 : ε < 1) (N : ℕ)
       refine Nat.floor_le_floor ?_
       rw [Nat.cast_sub h]; push_cast; nlinarith
     omega
-
-/-- `[tL] / L → t`. -/
-private theorem tendsto_floor_mul_div {t : ℝ} (ht : 0 ≤ t) :
-    Tendsto (fun L : ℕ ↦ (⌊t * L⌋₊ : ℝ) / L) atTop (𝓝 t) :=
-  (tendsto_nat_floor_mul_div_atTop ht).comp tendsto_natCast_atTop_atTop
 
 /-- The limit of `(1 + cε)^{-d}` as `ε → 0`. -/
 private theorem tendsto_ofReal_one_div_pow (d : ℕ) (c : ℝ) :
@@ -514,7 +497,7 @@ theorem IsFeketeArray.exists_count_bounds (hd : 1 ≤ d) {Z : TriangularArray d}
   obtain ⟨η₁, hη₁, hη₁2, hle⟩ := exists_le_count hd hε
   obtain ⟨C₁, hsamp⟩ := exists_isSupSampling_of_isFekete hd (1 / η₁)
   obtain ⟨A₁, -, L₁, h₁⟩ := hle C₁
-  obtain ⟨m₀, η₂, hη₂, -, hge⟩ := exists_count_le hd hε
+  obtain ⟨m₀, η₂, hη₂, hge⟩ := exists_count_le hd hε
   obtain ⟨C₂, hloc⟩ := exists_hasLocalizedLagrange_of_isFekete hd m₀ hη₂
   obtain ⟨A₂, -, L₂, h₂⟩ := hge C₂ 1 one_pos
   set L₀ := max L₁ L₂ + 1

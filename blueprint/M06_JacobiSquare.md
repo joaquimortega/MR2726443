@@ -9,3 +9,11 @@
 (The lemma `exists_lintegral_kernel_le` does not serve: its exponent must be larger. The lemma of the toolkit is used in this way in `scratch/rv1_*.lean`, `rv_kernel`.)
 **Lower bound.** For `n ≥ 1` let `G = (P_n/P_n(1))²`, degree ≤ `2n`, `G(1)=1`, `0 ≤ G ≤ 1` on `[-1,1]`: by `half_le_eval_zonal` (with `L = 2n`) `G(⟨u,v⟩) ≥ 1/2` if `|u-v| ≤ 1/(72n)`; so `∫P_n² ≥ ½P_n(1)² σ(ball v (1/(72n))) ≥ c n^d n^{-d}`. `n = 0`: `∫ = σ(𝕊^d)`.
 **`peakPoly`.** `peakPoly d n (x) = (P_n(x)/P_n(1))²`; `|P_n(x)| ≤ P_n(1)` (`abs_eval_jacobiPoly_le_eval_one`). `∫ p = P_n(1)^{-2}∫P_n² ≤ C/(n+1)^d`.
+
+## Implementation notes
+- Upper bound of (3): one pointwise bound for `n ≥ 1`, `θ ∈ [0, π]`,
+  `P_n(cos θ)² ≤ A n^d (1 + n min(θ, π - θ))^{-(d+1)}` (near the poles by `|P_n| ≤ P_n(1)`, elsewhere by
+  Szegő's estimate with `sin(θ/2) cos(θ/2) ≥ min(θ, π - θ)/π`, both exponents weakened to `d + 1`), so
+  that the two poles are treated at once: there is no split at `π / 2`.
+- `peakPoly` is defined at the start of the file and its elementary properties are used in the lower bound.
+- Integrability of continuous functions on the sphere is Tau Ceti's `Continuous.integrable_of_compactSpace`.

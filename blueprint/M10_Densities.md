@@ -20,3 +20,5 @@
 * NOTEBOOK: the density of `𝒵([(1+ε)L])` is `(1+ε)^d`, not `1+ε`.
 * SIMPLIFICATION: `density_eq_one` also follows from `exists_count_bounds`, whose proof does not use
   Theorems 2.1, 2.3 and 3.2.
+* `theorem3_2_mz` and `theorem3_2_interpolating` do not assume uniform separation.
+* `[tL]/L → t` is `tendsto_floor_mul_div` of M09.

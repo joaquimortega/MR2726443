@@ -10,9 +10,11 @@ public import FeketeSphere.Densities
 /-!
 # Equidistribution of Fekete points (M11)
 
-Theorem 3.3 of the paper. The density inequalities at the scale `α/L` are averaged over a fixed cap
-(the convolution of the paper) and give `μ_L(B(z, r)) → σ̃(B(z, r))`; the convergence on all caps
-implies the weak-* convergence, which the paper quotes from Blümlinger.
+Theorem 3.3 of J. Marzo and J. Ortega-Cerdà, *Equidistribution of Fekete points on the sphere*. The
+density inequalities at the scale `α/L` are averaged over a fixed cap (the convolution of the paper,
+here by Fubini on `𝕊^d × 𝕊^d`) and give `μ_L(B(z, r)) → σ̃(B(z, r))`, using that the measure of thin
+annuli is small for a uniformly separated array. The convergence on all caps implies the weak-*
+convergence, which the paper quotes from Blümlinger.
 -/
 
 @[expose] public noncomputable section
@@ -24,10 +26,7 @@ namespace FeketeSphere
 
 variable {d : ℕ}
 
-private theorem isFiniteMeasure_empirical (Z : TriangularArray d) (L : ℕ) :
-    IsFiniteMeasure (Z.empirical L) :=
-  Measure.smul_finite _ (ENNReal.inv_ne_top.2 (Nat.cast_ne_zero.2 (dimPoly_pos d L).ne'))
-
+/-- `μ_L(s) = #{j | z_{L,j} ∈ s} / π_L`. -/
 private theorem empirical_real_apply (Z : TriangularArray d) (L : ℕ) {s : Set (Sph d)}
     (hs : MeasurableSet s) :
     (Z.empirical L).real s = Nat.card {j // Z.pt L j ∈ s} / dimPoly d L := by
@@ -39,6 +38,7 @@ private theorem empirical_real_apply (Z : TriangularArray d) (L : ℕ) {s : Set 
     Finset.sum_apply, h, smul_eq_mul, ENNReal.toReal_mul, ENNReal.toReal_inv,
     ENNReal.toReal_natCast, ENNReal.toReal_natCast, inv_mul_eq_div]
 
+/-- The measures `μ_L` of an array of Fekete points are probability measures. -/
 theorem IsFeketeArray.isProbabilityMeasure_empirical {Z : TriangularArray d}
     (hZ : IsFeketeArray Z) (L : ℕ) : IsProbabilityMeasure (Z.empirical L) := by
   refine ⟨?_⟩
@@ -49,21 +49,23 @@ theorem IsFeketeArray.isProbabilityMeasure_empirical {Z : TriangularArray d}
   exact ENNReal.inv_mul_cancel (Nat.cast_ne_zero.2 (dimPoly_pos d L).ne')
     (ENNReal.natCast_ne_top _)
 
+/-- `μ_L(B(z, r)) = #(𝒵(L) ∩ B(z, r)) / π_L`. -/
 theorem empirical_real_cap (Z : TriangularArray d) (L : ℕ) (z : Sph d) (r : ℝ) :
     (Z.empirical L).real (cap z r) = Z.count L z r / dimPoly d L := by
   exact empirical_real_apply Z L (isOpen_cap z r).measurableSet
 
+/-- `∫ f dμ_L = π_L⁻¹ ∑_j f(z_{L,j})`. -/
 theorem integral_empirical (Z : TriangularArray d) (L : ℕ) (f : C(Sph d, ℂ)) :
     ∫ u, f u ∂(Z.empirical L) = 1 / (dimPoly d L : ℂ) * ∑ j, f (Z.pt L j) := by
-  have hf : ∀ j ∈ Finset.univ, Integrable f (Measure.dirac (Z.pt L j)) := fun j _ ↦
-    f.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  have hf : ∀ j ∈ Finset.univ, Integrable f (Measure.dirac (Z.pt L j)) := fun _ _ ↦
+    Continuous.integrable_of_compactSpace f.continuous
   rw [TriangularArray.empirical, integral_smul_measure, integral_finsetSum_measure hf]
   simp only [integral_dirac, ENNReal.toReal_inv, ENNReal.toReal_natCast, Complex.real_smul,
     Complex.ofReal_inv, Complex.ofReal_natCast, one_div]
 
 /-- The convolution argument, lower bound: if `μ(B(v, ρ)) ≥ a σ̃(B(v, ρ))` for all `v`, then
 `μ(B(z, r + ρ)) ≥ a σ̃(B(z, r))`. -/
-theorem mul_cap_le_of_forall_cap (μ : Measure (Sph d)) [IsProbabilityMeasure μ] {a ρ : ℝ}
+theorem mul_cap_le_of_forall_cap (μ : Measure (Sph d)) [IsFiniteMeasure μ] {a ρ : ℝ}
     (hρ : 0 < ρ) (h : ∀ v, a * (normSurface d).real (cap v ρ) ≤ μ.real (cap v ρ)) (z : Sph d)
     (r : ℝ) : a * (normSurface d).real (cap z r) ≤ μ.real (cap z (r + ρ)) := by
   set s := (normSurface d).real (cap z ρ)
@@ -110,7 +112,7 @@ theorem mul_cap_le_of_forall_cap (μ : Measure (Sph d)) [IsProbabilityMeasure μ
 
 /-- The convolution argument, upper bound: if `μ(B(v, ρ)) ≤ a σ̃(B(v, ρ))` for all `v`, then
 `μ(B(z, r)) ≤ a σ̃(B(z, r + ρ))`. -/
-theorem cap_le_mul_of_forall_cap (μ : Measure (Sph d)) [IsProbabilityMeasure μ] {a ρ : ℝ}
+theorem cap_le_mul_of_forall_cap (μ : Measure (Sph d)) [IsFiniteMeasure μ] {a ρ : ℝ}
     (hρ : 0 < ρ) (h : ∀ v, μ.real (cap v ρ) ≤ a * (normSurface d).real (cap v ρ)) (z : Sph d)
     (r : ℝ) : μ.real (cap z r) ≤ a * (normSurface d).real (cap z (r + ρ)) := by
   set s := (normSurface d).real (cap z ρ) with hs_def
@@ -154,6 +156,37 @@ theorem cap_le_mul_of_forall_cap (μ : Measure (Sph d)) [IsProbabilityMeasure μ
     ENNReal.ofReal_le_ofReal_iff (mul_nonneg (mul_nonneg ha hs.le) measureReal_nonneg)] at h3
   exact le_of_mul_le_mul_left (by linarith) hs
 
+/-- Disjoint caps of radius `h ≤ ρ` centred in the annulus `B(z, r + ρ) ∖ B(z, r - ρ)` have total
+measure at most that of the annulus of width `2ρ` on each side. -/
+private theorem sum_cap_le_annulus {ι : Type*} {S : Finset ι} {w : ι → Sph d} {z : Sph d}
+    {r ρ h : ℝ} (hρ : 0 ≤ ρ) (hhρ : h ≤ ρ)
+    (hsep : (S : Set ι).Pairwise fun j k ↦ h + h ≤ geoDist (w j) (w k))
+    (hmem : ∀ j ∈ S, w j ∈ cap z (r + ρ) \ cap z (r - ρ)) :
+    ∑ j ∈ S, (normSurface d).real (cap (w j) h) ≤
+      (normSurface d).real (cap z (r + 2 * ρ)) - (normSurface d).real (cap z (r - 2 * ρ)) := by
+  have hdisj : (S : Set ι).PairwiseDisjoint fun j ↦ cap (w j) h := by
+    intro j hj k hk hjk
+    refine Set.disjoint_left.2 fun v hvj hvk ↦ ?_
+    have h1 := (hsep hj hk hjk).trans (geoDist_triangle (w j) v (w k))
+    rw [geoDist_comm v] at h1
+    exact absurd h1 (not_le.2 (add_lt_add hvj hvk))
+  have hsub : (⋃ j ∈ S, cap (w j) h) ⊆ cap z (r + 2 * ρ) \ cap z (r - 2 * ρ) := by
+    refine iUnion₂_subset fun j hj v hv ↦ ?_
+    obtain ⟨h1, h2⟩ := hmem j hj
+    change geoDist z (w j) < r + ρ at h1
+    change ¬geoDist z (w j) < r - ρ at h2
+    change geoDist (w j) v < h at hv
+    refine ⟨?_, fun h3 ↦ h2 ?_⟩
+    · change geoDist z v < r + 2 * ρ
+      linarith [geoDist_triangle z (w j) v]
+    · change geoDist z v < r - 2 * ρ at h3
+      linarith [geoDist_triangle z v (w j), geoDist_comm v (w j)]
+  have hmono : cap z (r - 2 * ρ) ⊆ cap z (r + 2 * ρ) := fun v hv ↦
+    lt_of_lt_of_le (b := r - 2 * ρ) hv (by linarith)
+  rw [← measureReal_biUnion_finset hdisj fun j _ ↦ (isOpen_cap _ h).measurableSet,
+    ← measureReal_sdiff hmono (isOpen_cap z _).measurableSet]
+  exact measureReal_mono hsub
+
 /-- For a uniformly separated array the measure `μ_L` of the annuli
 `B(z, r + ρ) ∖ B(z, r - ρ)` tends to `0` when `L → ∞` and `ρ → 0`, uniformly in `z`. -/
 theorem UniformlySeparated.exists_empirical_annulus_le (hd : 1 ≤ d) {Z : TriangularArray d}
@@ -196,39 +229,16 @@ theorem UniformlySeparated.exists_empirical_annulus_le (hd : 1 ≤ d) {Z : Trian
     div_le_iff₀ (Nat.cast_pos.2 (dimPoly_pos d L)), Nat.card_eq_fintype_card,
     Fintype.card_subtype]
   set S := Finset.univ.filter fun j ↦ Z.pt L j ∈ cap z (r + ρ) \ cap z (r - ρ)
-  have hdisj : (S : Set (Fin (Z.card L))).PairwiseDisjoint fun j ↦ cap (Z.pt L j) h := by
-    intro j _ k _ hjk
-    refine Set.disjoint_left.2 fun w hj hk ↦ ?_
-    have h2h : ε₀ / (L + 1) = h + h := by rw [hh_def]; field_simp; ring
-    have h1 := (hsep L j k hjk).trans (geoDist_triangle (Z.pt L j) w (Z.pt L k))
-    rw [geoDist_comm w, h2h] at h1
-    exact absurd h1 (not_le.2 (add_lt_add hj hk))
-  have hsub : (⋃ j ∈ S, cap (Z.pt L j) h) ⊆ cap z (r + 2 * ρ) \ cap z (r - 2 * ρ) := by
-    refine iUnion₂_subset fun j hj w hw ↦ ?_
-    obtain ⟨h1, h2⟩ := (Finset.mem_filter.1 hj).2
-    change geoDist z (Z.pt L j) < r + ρ at h1
-    change ¬geoDist z (Z.pt L j) < r - ρ at h2
-    change geoDist (Z.pt L j) w < h at hw
-    refine ⟨?_, fun h3 ↦ h2 ?_⟩
-    · change geoDist z w < r + 2 * ρ
-      linarith [geoDist_triangle z (Z.pt L j) w]
-    · change geoDist z w < r - 2 * ρ at h3
-      linarith [geoDist_triangle z w (Z.pt L j), geoDist_comm w (Z.pt L j)]
-  have hmono : cap z (r - 2 * ρ) ⊆ cap z (r + 2 * ρ) := fun w hw ↦
-    lt_of_lt_of_le (b := r - 2 * ρ) hw (by linarith)
   have hsum : (S.card : ℝ) * (c * h ^ d) ≤ ε * K := by
+    have h2h : h + h = ε₀ / (L + 1) := by rw [hh_def]; field_simp; ring
+    have hann := sum_cap_le_annulus (S := S) (w := Z.pt L) (z := z) (r := r) hρ.le hhρ
+      (fun j _ k _ hjk ↦ h2h.le.trans (hsep L j k hjk)) fun j hj ↦ (Finset.mem_filter.1 hj).2
+    rw [normSurface_cap_eq z z₀, normSurface_cap_eq z z₀ (r - 2 * ρ)] at hann
     calc (S.card : ℝ) * (c * h ^ d) = ∑ _ ∈ S, c * h ^ d := by
           rw [Finset.sum_const, nsmul_eq_mul]
       _ ≤ ∑ j ∈ S, (normSurface d).real (cap (Z.pt L j) h) :=
           Finset.sum_le_sum fun j _ ↦ (hcap _ h hh hh4).1
-      _ = (normSurface d).real (⋃ j ∈ S, cap (Z.pt L j) h) :=
-          (measureReal_biUnion_finset hdisj fun j _ ↦ (isOpen_cap _ h).measurableSet).symm
-      _ ≤ (normSurface d).real (cap z (r + 2 * ρ) \ cap z (r - 2 * ρ)) := measureReal_mono hsub
-      _ = (normSurface d).real (cap z₀ (r + 2 * ρ)) -
-            (normSurface d).real (cap z₀ (r - 2 * ρ)) := by
-          rw [measureReal_sdiff hmono (isOpen_cap z _).measurableSet,
-            normSurface_cap_eq z z₀, normSurface_cap_eq z z₀ (r - 2 * ρ)]
-      _ ≤ ε * K := hsmall
+      _ ≤ ε * K := hann.trans hsmall
   have hKh : c * h ^ d * (c' * ((L : ℝ) + 1) ^ d) = K := by
     have : h * (L + 1) = ε₀ / 2 := by rw [hh_def]; field_simp
     rw [hK_def, ← this, mul_pow]; ring
@@ -300,6 +310,35 @@ theorem IsFeketeArray.tendsto_empirical_cap (hd : 1 ≤ d) {Z : TriangularArray 
   rw [mem_closedBall, Real.dist_eq, abs_le]
   constructor <;> linarith
 
+/-- Fubini for the averages of `f` over the caps of radius `r`:
+`∫ (∫_{B(u,r)} f dσ̃) dν(u) = ∫ ν(B(v,r)) f(v) dσ̃(v)`. -/
+private theorem integral_setIntegral_cap (ν : Measure (Sph d)) [IsFiniteMeasure ν]
+    (f : C(Sph d, ℂ)) (r : ℝ) :
+    Integrable (fun u ↦ ∫ v in cap u r, f v ∂(normSurface d)) ν ∧
+      ∫ u, (∫ v in cap u r, f v ∂(normSurface d)) ∂ν =
+        ∫ v, ν.real (cap v r) • f v ∂(normSurface d) := by
+  have hE : MeasurableSet {x : Sph d × Sph d | geoDist x.1 x.2 < r} :=
+    (isOpen_lt continuous_geoDist_prod continuous_const).measurableSet
+  set G : Sph d × Sph d → ℂ := {x | geoDist x.1 x.2 < r}.indicator fun x ↦ f x.2 with hG_def
+  have hG : Integrable G (ν.prod (normSurface d)) :=
+    ((f.continuous.comp continuous_snd).integrable_of_compactSpace).indicator hE
+  have h1 : ∀ u, ∫ v, G (u, v) ∂(normSurface d) = ∫ v in cap u r, f v ∂(normSurface d) :=
+    fun u ↦ integral_indicator (isOpen_cap u r).measurableSet
+  have h2 : ∀ v, ∫ u, G (u, v) ∂ν = ν.real (cap v r) • f v := by
+    intro v
+    have : (fun u ↦ G (u, v)) = (cap v r).indicator fun _ ↦ f v := by
+      funext u
+      have hiff : (u, v) ∈ {x : Sph d × Sph d | geoDist x.1 x.2 < r} ↔ u ∈ cap v r := by
+        change geoDist u v < r ↔ geoDist v u < r
+        rw [geoDist_comm]
+      by_cases hu : u ∈ cap v r
+      · rw [indicator_of_mem hu, hG_def, indicator_of_mem (hiff.2 hu)]
+      · rw [indicator_of_notMem hu, hG_def, indicator_of_notMem (mt hiff.1 hu)]
+    rw [this, integral_indicator_const _ (isOpen_cap v r).measurableSet]
+  refine ⟨hG.integral_prod_left.congr (Eventually.of_forall h1), ?_⟩
+  simp only [← h1, ← h2]
+  exact integral_integral_swap hG
+
 /-- **Blümlinger**: the convergence on all the spherical caps implies the weak-* convergence. -/
 theorem tendsto_integral_of_tendsto_cap {μ : ℕ → Measure (Sph d)}
     (hμ : ∀ L, IsProbabilityMeasure (μ L))
@@ -315,35 +354,10 @@ theorem tendsto_integral_of_tendsto_cap {μ : ℕ → Measure (Sph d)}
   set s := (normSurface d).real (cap z₀ r) with hs_def
   have hs : 0 < s := normSurface_cap_pos z₀ hr
   set F : Sph d → ℂ := fun u ↦ ∫ v in cap u r, f v ∂(normSurface d)
-  have hE : MeasurableSet {x : Sph d × Sph d | geoDist x.1 x.2 < r} :=
-    (isOpen_lt continuous_geoDist_prod continuous_const).measurableSet
-  have hf : ∀ (ν : Measure (Sph d)) [IsFiniteMeasure ν], Integrable f ν := fun ν _ ↦
-    f.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  -- Fubini
-  have hswap : ∀ (ν : Measure (Sph d)) [IsProbabilityMeasure ν], Integrable F ν ∧
-      ∫ u, F u ∂ν = ∫ v, ν.real (cap v r) • f v ∂(normSurface d) := by
-    intro ν _
-    set G : Sph d × Sph d → ℂ := {x | geoDist x.1 x.2 < r}.indicator fun x ↦ f x.2 with hG_def
-    have hG : Integrable G (ν.prod (normSurface d)) :=
-      ((f.continuous.comp continuous_snd).integrable_of_hasCompactSupport
-        (HasCompactSupport.of_compactSpace _)).indicator hE
-    have h1 : ∀ u, ∫ v, G (u, v) ∂(normSurface d) = F u := fun u ↦
-      integral_indicator (isOpen_cap u r).measurableSet
-    have h2 : ∀ v, ∫ u, G (u, v) ∂ν = ν.real (cap v r) • f v := by
-      intro v
-      have : (fun u ↦ G (u, v)) = (cap v r).indicator fun _ ↦ f v := by
-        funext u
-        have hiff : (u, v) ∈ {x : Sph d × Sph d | geoDist x.1 x.2 < r} ↔ u ∈ cap v r := by
-          change geoDist u v < r ↔ geoDist v u < r
-          rw [geoDist_comm]
-        by_cases hu : u ∈ cap v r
-        · rw [indicator_of_mem hu, hG_def, indicator_of_mem (hiff.2 hu)]
-        · rw [indicator_of_notMem hu, hG_def, indicator_of_notMem (mt hiff.1 hu)]
-      rw [this, integral_indicator_const _ (isOpen_cap v r).measurableSet]
-    refine ⟨?_, ?_⟩
-    · exact hG.integral_prod_left.congr (Eventually.of_forall h1)
-    · simp only [← h1, ← h2]
-      exact integral_integral_swap hG
+  have hf (ν : Measure (Sph d)) [IsFiniteMeasure ν] : Integrable f ν :=
+    Continuous.integrable_of_compactSpace f.continuous
+  have hswap (ν : Measure (Sph d)) [IsProbabilityMeasure ν] :=
+    integral_setIntegral_cap ν f r
   -- `F` is close to `s f`
   have hclose : ∀ u, ‖s • f u - F u‖ ≤ ε / 3 * s := by
     intro u
@@ -366,6 +380,8 @@ theorem tendsto_integral_of_tendsto_cap {μ : ℕ → Measure (Sph d)}
       (integrable_const _) (fun L ↦ Eventually.of_forall fun v ↦ ?_)
       (Eventually.of_forall fun v ↦ ?_)
     · have := hμ L
+      have hE : MeasurableSet {x : Sph d × Sph d | geoDist x.1 x.2 < r} :=
+        (isOpen_lt continuous_geoDist_prod continuous_const).measurableSet
       exact ((measurable_measure_prodMk_left hE).ennreal_toReal.aestronglyMeasurable).smul
         f.continuous.aestronglyMeasurable
     · have := hμ L
