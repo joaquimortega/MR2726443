@@ -11,3 +11,12 @@
    `F(t) = ℓ(rot h t z_i)` is a trigonometric polynomial of degree ≤ `L` (`isTrig_evalSph_rot`), and so is `f = Re F`: the conjugate of `e^{-iLt}q(e^{it})` is `e^{-iLt}q*(e^{it})`, `q* = ` the reflected polynomial `z^{2L}conj q(1/conj z)`
    (`Polynomial.reflect (2*L) (q.map (starRingEnd ℂ))`); alternatively `Re ℓ ∈ Π_L` (conjugate the coefficients of the polynomial). `f(0)=1`, `|f| ≤ 1`, `f(θ)=0`; by 3, `π/2 ≤ Lθ`.
 5. `isSepAt`: `L ≥ 1`: `π/(2L) ≥ 1/(L+1)`; `L = 0`: `n = π_0 = 1` (`dimPoly_zero`), there are no pairs. `uniformlySeparated` with `ε = 1`.
+
+## Implementation notes
+
+* The inequality for algebraic polynomials is proved with `β = αM`, `‖β‖ > M`, and `M + ε`,
+  `ε → 0`, so the case `M = 0` is not separate and no continuity in `α` at `|α| = 1` is used.
+* The maximum principle and the derivative of `e^{-iLt} q(e^{it})` are
+  `norm_eval_le_of_norm_le_one` and `hasDerivAt_exp_mul_eval` of `Sphere/TrigPoly.lean`.
+* `Re f` is shown to be a trigonometric polynomial by the reflected polynomial (private lemma
+  `isTrig_re`).

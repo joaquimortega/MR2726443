@@ -5,7 +5,8 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import FeketeSphere.Separated
+public import FeketeSphere.Dimension
+public import FeketeSphere.CapMeasure
 
 /-!
 # Fekete points and Lagrange polynomials (M04)

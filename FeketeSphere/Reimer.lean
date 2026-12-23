@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FeketeSphere.Fekete
+public import FeketeSphere.Separated
 
 /-!
 # Separation of Fekete points (M05)
