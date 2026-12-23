@@ -256,7 +256,6 @@ private theorem isTrig_re {F : ℝ → ℂ} (hF : IsTrig L F) : IsTrig L fun t �
       have hz0 : z ≠ 0 := Complex.exp_ne_zero _
       have hzc : starRingEnd ℂ z = z⁻¹ := by
         rw [hz, ← Complex.exp_conj, ← Complex.exp_neg]; simp
-      let _ := invertibleOfNonzero hz0
       have h2 : ((q.map (starRingEnd ℂ)).reflect (2 * L)).eval z =
           (q.map (starRingEnd ℂ)).eval z⁻¹ * z ^ (2 * L) := by
         let _ := invertibleOfNonzero (inv_ne_zero hz0)
