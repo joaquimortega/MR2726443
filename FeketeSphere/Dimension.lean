@@ -16,8 +16,9 @@ public import TauCeti.Analysis.MvPolynomial.Sphere
 
 ## Implementation notes
 
-* SIMPLIFICATION: `finrank_harmonicSpace` uses `MvPolynomial.finrank_range_harmonicSphereRestriction`
-  of Tau Ceti, and `dimPoly_eq` uses the factorial formula for `dim H_L` in `d + 2` variables
+* SIMPLIFICATION: `finrank_harmonicSpace` uses
+  `MvPolynomial.finrank_range_harmonicSphereRestriction` of Tau Ceti, and `dimPoly_eq` uses the
+  factorial formula for `dim H_L` in `d + 2` variables
   (`MvPolynomial.finrank_harmonicSubmodule_mul`) instead of a sum of binomial coefficients.
 -/
 
