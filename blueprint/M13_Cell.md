@@ -16,4 +16,13 @@
    With the periodic functions `f_w = 1_{cos(φ-φ_w)>cos ψ_w}` one has `∑_wf_w ≤ 1` everywhere and `∫_{-π}^{π}f_w = ∫_{φ_w-π}^{φ_w+π}f_w = 2ψ_w`; so no discussion of intervals that cross `±π` is needed.
    (Only the inequality `≥` is needed; `W` may be empty: then the cell is the cap, `2π(1-cos R)`, and `cos R ≤ π/(3A)`.)
 5. **`card_mul_le`.** The cells of the points `v∈V` with `W=V∖{v}` are disjoint: `u` in the cells of `v≠v'` gives `d(v,u)<d(v',u)<d(v,u)`. They are open sets (measurable) contained in `B(v,R)⊆S`. Add 4.
-   A complete Lean proof of this step from `le_surface_cell` is in `scratch/rv3_names.lean` (`rv3_card`) of the main folder.
+
+## Implementation notes
+- Two files: `SphereTwo/EquilateralTriangle` (the structure `IsEquilateral`, steps 1–3 and the elementary facts) and `SphereTwo/Cell` (steps 4 and 5). The theorems are in the namespace `IsEquilateral`.
+- 1, `sq_le`: the function is written in the half side, `triangleExcess x = 6 arcsin(1/(2 cos x)) - π`, with derivative `6 tan x/(4cos²x-1)^{1/2}` (`hasDerivAt_triangleExcess`); `triangleExcess(δ/2) = 3A - π` (`IsEquilateral.three_mul_angle_sub_pi`).
+  `MinimalDistance` uses the same function for the monotonicity of `L δ_L`.
+- 2: "among three unit vectors two have inner product `≥ -1/2`" is `neg_half_le_inner_of_norm_eq_one`, used again for `n = 3` in M14.
+- 3, SIMPLIFICATION: the monotonicity of `ψ ↦ cos(ψx)/cos ψ` is proved with the addition formulas (`cos_mul_cos_le`), not with a derivative.
+- 4, SIMPLIFICATION: the slice of the cell at the longitude `φ` is taken to be `θ < arccos(cos R + ∑_w k_w(φ))`, where `k_w(φ) = cos θ_w(φ) - cos R` on `S_w` and `0` off `S_w` (`cutArea`). This set is contained in the cell without knowing
+  that the arcs are disjoint (`mem_cell_of_lt_slice`); disjointness (`sum_arcIndicator_le_one`) is used only to bound the sum of the lengths of the arcs by `2π` (`sum_integral_cutArea_le`). The integration over the slices is `le_integral_slices`.
+

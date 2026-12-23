@@ -17,6 +17,9 @@
 ## Implementation notes
 - `fejesToth`, `n = 3`, and `n ≥ 4` follow 2. The bound is stated through `cos δ_n = 1/(2 sin² ω_n) - 1` (`cot_formula`).
 - 4, monotonicity: the integral form of L'Hôpital's rule is replaced by its differential form. With `φ(x) = 6 arcsin(1/(2 cos x)) - π` (`x = δ/2`) and `0 < a ≤ b < π/3`, `c = b/a`, the function `t ↦ φ(ct) - c²φ(t)` vanishes at `0` and increases
-  on `[0, a]`, since `tan(ct) ≥ c tan t` and the denominator `(4cos² x - 1)^{1/2}` decreases. Hence `φ(b)/b² ≥ φ(a)/a²` (`sq_mul_excess_le`).
+  on `[0, a]`, since `tan(ct) ≥ c tan t` and the denominator `(4cos² x - 1)^{1/2}` decreases. Hence `φ(b)/b² ≥ φ(a)/a²` (`sq_mul_triangleExcess_le`).
 - 5: the two limits are combined as `L²(1 - cos δ_L) → κ²/2` (slope of `ω ↦ 2 - 1/(2 sin² ω)` at `π/6`, value `4√3`, and `L²(ω - π/6) → π/3`), and `1 - cos δ = sinc(δ/2)² δ²/2`. `δ_L → 0` follows from `δ_L ≤ κ/L`, not from continuity.
 - 7: in the lower bound for `#V`, `(L+1)² ≥ L²` is used before the passage to the limit.
+- 2, 4: `triangleExcess` and `hasDerivAt_triangleExcess` are those of M13; Here `φ = triangleExcess`. `arccos(-1/2) = 2π/3` is `Real.arccos_neg_one_half` of Tau Ceti.
+- 7: the packing bound in a cap, `#V·q ≤ (1-cos(r+δ))(π+q)` for points of `B(z,r)` at mutual distances `≥ δ`, is `card_mul_le_of_subset_cap`; the choice of `α` is `exists_radius_eventually_lt`.
+

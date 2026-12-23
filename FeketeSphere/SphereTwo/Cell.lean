@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FeketeSphere.SphereTwo.Coordinates
+public import FeketeSphere.SphereTwo.EquilateralTriangle
 
 /-!
 # Voronoi cells of separated points of `𝕊²` (M13)
@@ -13,17 +14,16 @@ public import FeketeSphere.SphereTwo.Coordinates
 Let the points `v, w_1, w_2, …` of `𝕊²` be at mutual distances at least `δ`. The part of the Voronoi
 cell of `v` at distance less than `R` from `v`, where `R` is the circumradius of the equilateral
 triangle of side `δ`, has area at least `2π(1 - π/(3A))`, where `A` is the angle of that triangle
-(`le_surface_cell`). This gives Fejes Tóth's bound, and it replaces in the local estimate of the
-paper the inequality of Molnár.
+(`IsEquilateral.le_surface_cell`). This gives Fejes Tóth's bound, and it replaces in the local
+estimate of the paper the inequality of Molnár. The sum over several cells is
+`IsEquilateral.card_mul_le`.
 
-## Implementation notes
+The area is computed in spherical coordinates around `v`: each point `w` cuts from the slices of the
+cap the colatitudes beyond the bisector of `v` and `w`; the arcs of longitudes that are cut by
+different points are disjoint.
 
-* SIMPLIFICATION. The slice of the cell at the longitude `x` is taken to be
-  `θ < arccos (cos R + ∑_w k_w x)`, where `k_w x` is the area cut by the point `w` (zero off its
-  arc). This set is contained in the cell without knowing that the arcs are disjoint; disjointness
-  (`not_three`) is only used to bound the sum of the lengths of the arcs by `2π`.
-* SIMPLIFICATION. The monotonicity of `ψ ↦ cos (ψ x) / cos ψ` is proved with the addition formulas
-  instead of a derivative.
+Reference: J. Marzo, J. Ortega-Cerdà, *Equidistribution of Fekete points on the sphere*,
+Constr. Approx. 32 (2010), 513–521 (pp. 520–521).
 -/
 
 @[expose] public noncomputable section
@@ -32,443 +32,6 @@ open MeasureTheory Metric Set
 open scoped ENNReal
 
 namespace FeketeSphere
-
-/-- `A` is the angle and `R` the circumradius of the equilateral spherical triangle of side `δ`. -/
-structure IsEquilateral (δ A R : ℝ) : Prop where
-  /-- The side is between `0` and `2π/3`. -/
-  side_mem : δ ∈ Ioo 0 (2 * Real.pi / 3)
-  /-- The angle is between `π/3` and `π`. -/
-  angle_mem : A ∈ Ioo (Real.pi / 3) Real.pi
-  /-- The circumradius is between `0` and `π/2`. -/
-  radius_mem : R ∈ Ioo 0 (Real.pi / 2)
-  /-- The right triangle with hypotenuse `R`, leg `δ/2`, angles `A/2` and `π/3`. -/
-  cos_mul_sin : Real.cos (δ / 2) * Real.sin (A / 2) = 1 / 2
-  /-- The angle `A/2` in the same triangle. -/
-  tan_mul_cos : Real.tan R * Real.cos (A / 2) = Real.tan (δ / 2)
-  /-- The side in terms of the circumradius. -/
-  cos_side : Real.cos δ = Real.cos R ^ 2 - Real.sin R ^ 2 / 2
-
-theorem exists_isEquilateral {δ : ℝ} (hδ : δ ∈ Ioo 0 (2 * Real.pi / 3)) :
-    ∃ A R, IsEquilateral δ A R := by
-  obtain ⟨h0, h1⟩ := hδ
-  have : 0 < Real.pi := Real.pi_pos
-  set c := Real.cos (δ / 2) with hc
-  have hc1 : c < 1 := by
-    have := Real.cos_lt_cos_of_nonneg_of_le_pi (x := 0) (y := δ / 2) le_rfl (by linarith)
-      (by linarith)
-    rwa [Real.cos_zero] at this
-  have hc2 : 1 / 2 < c := by
-    have := Real.cos_lt_cos_of_nonneg_of_le_pi (x := δ / 2) (y := Real.pi / 3) (by linarith)
-      (by linarith) (by linarith)
-    rwa [Real.cos_pi_div_three] at this
-  have : 0 < c := by linarith
-  set y := 1 / (2 * c) with hy
-  have hy1 : 1 / 2 < y := by
-    rw [hy, lt_div_iff₀ (by positivity)]
-    linarith
-  have hy2 : y < 1 := by
-    rw [hy, div_lt_one (by positivity)]
-    linarith
-  have hlo : Real.pi / 6 < Real.arcsin y := by
-    rw [Real.lt_arcsin_iff_sin_lt ⟨by linarith, by linarith⟩ ⟨by linarith, hy2.le⟩,
-      Real.sin_pi_div_six]
-    exact hy1
-  have hhi : Real.arcsin y < Real.pi / 2 := Real.arcsin_lt_pi_div_two.2 hy2
-  have hsin : Real.sin (Real.arcsin y) = y := Real.sin_arcsin (by linarith) hy2.le
-  have hcosa : 0 < Real.cos (Real.arcsin y) :=
-    Real.cos_pos_of_mem_Ioo ⟨by linarith, hhi⟩
-  have htan : 0 < Real.tan (δ / 2) :=
-    Real.tan_pos_of_pos_of_lt_pi_div_two (by linarith) (by linarith)
-  set T := Real.tan (δ / 2) / Real.cos (Real.arcsin y) with hT
-  have hT0 : 0 < T := div_pos htan hcosa
-  have ha : 2 * Real.arcsin y / 2 = Real.arcsin y := by ring
-  refine ⟨2 * Real.arcsin y, Real.arctan T, ⟨h0, h1⟩, ⟨by linarith, by linarith⟩,
-    ⟨Real.arctan_pos.2 hT0, Real.arctan_lt_pi_div_two T⟩, ?_, ?_, ?_⟩
-  · rw [ha, hsin, ← hc, hy]
-    field_simp
-  · rw [ha, Real.tan_arctan, hT, div_mul_cancel₀ _ hcosa.ne']
-  · have hcos2 : Real.cos δ = 2 * c ^ 2 - 1 := by
-      rw [hc, ← Real.cos_two_mul]
-      ring_nf
-    have h4 : 0 < 4 * c ^ 2 - 1 := by nlinarith
-    have hca : Real.cos (Real.arcsin y) ^ 2 = (4 * c ^ 2 - 1) / (4 * c ^ 2) := by
-      rw [Real.cos_sq', hsin, hy]
-      field_simp
-      ring
-    have htd : Real.tan (δ / 2) ^ 2 = (1 - c ^ 2) / c ^ 2 := by
-      rw [Real.tan_eq_sin_div_cos, div_pow, Real.sin_sq, ← hc]
-    have hT2 : 1 + T ^ 2 = 3 / (4 * c ^ 2 - 1) := by
-      have : T ^ 2 = 4 * (1 - c ^ 2) / (4 * c ^ 2 - 1) := by
-        rw [hT, div_pow, hca, htd]
-        field_simp
-      rw [this, eq_div_iff h4.ne', add_mul, div_mul_cancel₀ _ h4.ne']
-      ring
-    have hR : Real.cos (Real.arctan T) ^ 2 = (4 * c ^ 2 - 1) / 3 := by
-      rw [Real.cos_sq_arctan, hT2, one_div_div]
-    rw [hcos2, Real.sin_sq, hR]
-    ring
-
-/-- The circumradius is less than the side. -/
-theorem IsEquilateral.radius_lt {δ A R : ℝ} (h : IsEquilateral δ A R) : R < δ := by
-  obtain ⟨hR0, hR1⟩ := h.radius_mem
-  obtain ⟨h0, h1⟩ := h.side_mem
-  have : 0 < Real.pi := Real.pi_pos
-  have hs : 0 < Real.sin R := Real.sin_pos_of_pos_of_lt_pi hR0 (by linarith)
-  have hc : 0 ≤ Real.cos R := Real.cos_nonneg_of_mem_Icc ⟨by linarith, hR1.le⟩
-  have hlt : Real.cos δ < Real.cos R := by
-    rw [h.cos_side]
-    nlinarith [Real.cos_le_one R, pow_pos hs 2]
-  exact (Real.strictAntiOn_cos.lt_iff_gt ⟨h0.le, by linarith⟩ ⟨hR0.le, by linarith⟩).1 hlt
-
-/-- The angle of the equilateral triangle as a function of its side. -/
-private theorem IsEquilateral.angle_eq {δ A R : ℝ} (h : IsEquilateral δ A R) :
-    A = 2 * Real.arcsin (1 / (2 * Real.cos (δ / 2))) := by
-  obtain ⟨hA0, hA1⟩ := h.angle_mem
-  have : 0 < Real.pi := Real.pi_pos
-  have hc : Real.cos (δ / 2) ≠ 0 := by
-    intro h0
-    have := h.cos_mul_sin
-    rw [h0, zero_mul] at this
-    norm_num at this
-  have hs : Real.sin (A / 2) = 1 / (2 * Real.cos (δ / 2)) := by
-    rw [eq_div_iff (mul_ne_zero two_ne_zero hc)]
-    linear_combination 2 * h.cos_mul_sin
-  rw [← hs, Real.arcsin_sin (by linarith) (by linarith)]
-  ring
-
-/-- The spherical excess `3A - π`, which is the area of the triangle, is at least the area
-`(√3/4) δ²` of the plane equilateral triangle. -/
-theorem IsEquilateral.sq_le {δ A R : ℝ} (h : IsEquilateral δ A R) :
-    √3 / 4 * δ ^ 2 ≤ 3 * A - Real.pi := by
-  obtain ⟨h0, h1⟩ := h.side_mem
-  have : 0 < Real.pi := Real.pi_pos
-  set f : ℝ → ℝ := fun x ↦
-    3 * (2 * Real.arcsin (1 / (2 * Real.cos (x / 2)))) - Real.pi - √3 / 4 * x ^ 2 with hf
-  have hcos : ∀ x ∈ Ico 0 (2 * Real.pi / 3), 1 / 2 < Real.cos (x / 2) := by
-    intro x hx
-    have := Real.cos_lt_cos_of_nonneg_of_le_pi (x := x / 2) (y := Real.pi / 3)
-      (by linarith [hx.1]) (by linarith) (by linarith [hx.2])
-    rwa [Real.cos_pi_div_three] at this
-  have harg : ∀ x ∈ Ico 0 (2 * Real.pi / 3), 1 / (2 * Real.cos (x / 2)) < 1 := by
-    intro x hx
-    have := hcos x hx
-    rw [div_lt_one (by linarith)]
-    linarith
-  have hpos : ∀ x ∈ Ico 0 (2 * Real.pi / 3), 0 < 1 / (2 * Real.cos (x / 2)) := by
-    intro x hx
-    have := hcos x hx
-    exact div_pos one_pos (by linarith)
-  have hcont : ContinuousOn f (Ico 0 (2 * Real.pi / 3)) := by
-    have : ContinuousOn (fun x : ℝ ↦ 1 / (2 * Real.cos (x / 2))) (Ico 0 (2 * Real.pi / 3)) :=
-      continuousOn_const.div (by fun_prop) fun x hx ↦ by linarith [hcos x hx]
-    exact (((Real.continuous_arcsin.comp_continuousOn this).const_smul (2 : ℝ)).const_smul
-      (3 : ℝ) |>.sub continuousOn_const).sub (by fun_prop)
-  have hmono : MonotoneOn f (Ico 0 (2 * Real.pi / 3)) := by
-    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ico _ _) hcont
-      (f' := fun x ↦ 3 * Real.tan (x / 2) / √(4 * Real.cos (x / 2) ^ 2 - 1) - √3 / 2 * x)
-      (fun x hx ↦ ?_) (fun x hx ↦ ?_)
-    all_goals
-      rw [interior_Ico] at hx
-      have hx' : x ∈ Ico 0 (2 * Real.pi / 3) := Ioo_subset_Ico_self hx
-      have hc := hcos x hx'
-      have : 0 < Real.cos (x / 2) := by linarith
-      have h4 : 0 < 4 * Real.cos (x / 2) ^ 2 - 1 := by nlinarith
-    · have hu : HasDerivAt (fun x : ℝ ↦ 1 / (2 * Real.cos (x / 2)))
-          (Real.sin (x / 2) / (4 * Real.cos (x / 2) ^ 2)) x := by
-        have := ((((hasDerivAt_id x).div_const 2).cos).const_mul 2).inv
-          (by positivity : (2 : ℝ) * Real.cos (x / 2) ≠ 0)
-        simp only [id_eq] at this
-        simp only [one_div]
-        refine this.congr_deriv ?_
-        field_simp
-        ring
-      have hsq : √(1 - (1 / (2 * Real.cos (x / 2))) ^ 2) =
-          √(4 * Real.cos (x / 2) ^ 2 - 1) / (2 * Real.cos (x / 2)) := by
-        rw [show 1 - (1 / (2 * Real.cos (x / 2))) ^ 2 =
-          (4 * Real.cos (x / 2) ^ 2 - 1) / (2 * Real.cos (x / 2)) ^ 2 by field_simp; ring,
-          Real.sqrt_div h4.le, Real.sqrt_sq (by positivity)]
-      have ha := (Real.hasDerivAt_arcsin (by linarith [hpos x hx']) (harg x hx').ne).comp x hu
-      have hd := (((ha.const_mul 2).const_mul 3).sub_const Real.pi).sub
-        (((hasDerivAt_id x).pow 2).const_mul (√3 / 4))
-      refine (hd.congr_deriv ?_).hasDerivWithinAt
-      have : 0 < √(4 * Real.cos (x / 2) ^ 2 - 1) := Real.sqrt_pos.2 h4
-      rw [hsq, Real.tan_eq_sin_div_cos]
-      simp only [id_eq, Nat.cast_ofNat]
-      field_simp
-      ring
-    · have htan : x / 2 ≤ Real.tan (x / 2) :=
-        Real.le_tan (by linarith [hx.1]) (by linarith [hx.2])
-      have h3 : √(4 * Real.cos (x / 2) ^ 2 - 1) ≤ √3 :=
-        Real.sqrt_le_sqrt (by nlinarith [Real.cos_le_one (x / 2)])
-      have h4' : 0 < √(4 * Real.cos (x / 2) ^ 2 - 1) := Real.sqrt_pos.2 h4
-      have h33 : √3 * √3 = 3 := Real.mul_self_sqrt (by norm_num)
-      rw [sub_nonneg, le_div_iff₀ h4']
-      calc √3 / 2 * x * √(4 * Real.cos (x / 2) ^ 2 - 1)
-          ≤ √3 / 2 * x * √3 :=
-            mul_le_mul_of_nonneg_left h3 (mul_nonneg (by positivity) hx.1.le)
-        _ = 3 * (x / 2) := by linear_combination (x / 2) * h33
-        _ ≤ 3 * Real.tan (x / 2) := by linarith
-  have hf0 : f 0 = 0 := by
-    have : Real.arcsin (1 / 2) = Real.pi / 6 := by
-      rw [← Real.sin_pi_div_six, Real.arcsin_sin (by linarith) (by linarith)]
-    simp only [hf, zero_div, Real.cos_zero, mul_one, this]
-    ring
-  have := hmono (left_mem_Ico.2 (by positivity)) ⟨h0.le, h1⟩ h0.le
-  rw [hf0, hf] at this
-  simp only [← h.angle_eq] at this
-  linarith
-
-/-- The cosine of the side is less than the cosine of the distance of two points at distances
-`a < R` and `b ≤ R` from the centre, seen from it under an angle of cosine at least `-1/2`. -/
-private theorem cos_side_lt {R a b c : ℝ} (hR : 0 < R) (hR' : R < Real.pi / 2) (ha : 0 ≤ a)
-    (haR : a < R) (hb : 0 ≤ b) (hbR : b ≤ R) (hc : -(1 / 2) ≤ c) :
-    Real.cos R ^ 2 - Real.sin R ^ 2 / 2 <
-      Real.cos a * Real.cos b + Real.sin a * Real.sin b * c := by
-  have h1 : Real.cos R < Real.cos a := Real.cos_lt_cos_of_nonneg_of_le_pi_div_two ha hR'.le haR
-  have h2 : Real.cos R ≤ Real.cos b := Real.cos_le_cos_of_nonneg_of_le_pi hb (by linarith) hbR
-  have h3 : Real.sin a ≤ Real.sin R :=
-    Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) hR'.le haR.le
-  have h4 : Real.sin b ≤ Real.sin R :=
-    Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) hR'.le hbR
-  have h5 := Real.cos_pos_of_mem_Ioo (x := R) ⟨by linarith, hR'⟩
-  have h6 : 0 ≤ Real.sin a := Real.sin_nonneg_of_nonneg_of_le_pi ha (by linarith)
-  have h7 : 0 ≤ Real.sin b := Real.sin_nonneg_of_nonneg_of_le_pi hb (by linarith)
-  have h8 := mul_nonneg h6 h7
-  nlinarith [mul_le_mul h3 h4 h7 (h6.trans h3), mul_lt_mul h1 h2 h5 (h5.trans h1).le]
-
-/-- Three points at distance at most `R` from `u`, one of them at distance less than `R`, are not at
-mutual distances at least `δ`. -/
-theorem IsEquilateral.not_three {δ A R : ℝ} (h : IsEquilateral δ A R) {u v w w' : Sph 2}
-    (hv : geoDist u v ≤ R) (hw : geoDist u w < R) (hw' : geoDist u w' < R) (h₁ : δ ≤ geoDist v w)
-    (h₂ : δ ≤ geoDist v w') : geoDist w w' < δ := by
-  obtain ⟨hR0, hR1⟩ := h.radius_mem
-  obtain ⟨hδ0, hδ1⟩ := h.side_mem
-  have : 0 < Real.pi := Real.pi_pos
-  have lt_side : ∀ x y : Sph 2, Real.cos δ <
-      inner ℝ (x : EuclideanSpace ℝ (Fin 3)) (y : EuclideanSpace ℝ (Fin 3)) →
-      geoDist x y < δ := by
-    intro x y hxy
-    rw [← cos_geoDist] at hxy
-    exact (Real.strictAntiOn_cos.lt_iff_gt ⟨hδ0.le, by linarith⟩
-      ⟨geoDist_nonneg x y, geoDist_le_pi x y⟩).1 hxy
-  obtain ⟨p, hp, hvp⟩ := exists_isONPair one_le_two u v
-  obtain ⟨q, hq, hwq⟩ := exists_isONPair one_le_two u w
-  obtain ⟨q', hq', hwq'⟩ := exists_isONPair one_le_two u w'
-  have key : ∀ (x y : Sph 2) (s s' : EuclideanSpace ℝ (Fin 3)),
-      IsONPair (u : EuclideanSpace ℝ (Fin 3)) s → IsONPair (u : EuclideanSpace ℝ (Fin 3)) s' →
-      (x : EuclideanSpace ℝ (Fin 3)) = Real.cos (geoDist u x) • (u : EuclideanSpace ℝ (Fin 3)) +
-        Real.sin (geoDist u x) • s →
-      (y : EuclideanSpace ℝ (Fin 3)) = Real.cos (geoDist u y) • (u : EuclideanSpace ℝ (Fin 3)) +
-        Real.sin (geoDist u y) • s' →
-      geoDist u x < R → geoDist u y ≤ R → -(1 / 2) ≤ inner ℝ s s' → geoDist x y < δ := by
-    intro x y s s' hs hs' hx hy hxR hyR hss
-    refine lt_side x y ?_
-    have huu : inner ℝ (u : EuclideanSpace ℝ (Fin 3)) (u : EuclideanSpace ℝ (Fin 3)) = 1 := by
-      rw [real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere, one_pow]
-    have hsu : inner ℝ s (u : EuclideanSpace ℝ (Fin 3)) = 0 := by
-      rw [real_inner_comm]
-      exact hs.inner_eq_zero
-    have hin : inner ℝ (x : EuclideanSpace ℝ (Fin 3)) (y : EuclideanSpace ℝ (Fin 3)) =
-        Real.cos (geoDist u x) * Real.cos (geoDist u y) +
-          Real.sin (geoDist u x) * Real.sin (geoDist u y) * inner ℝ s s' := by
-      rw [hx, hy]
-      simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
-        huu, hsu, hs'.inner_eq_zero]
-      ring
-    rw [hin, h.cos_side]
-    exact cos_side_lt hR0 hR1 (geoDist_nonneg u x) hxR (geoDist_nonneg u y) hyR hss
-  have hsum : -(1 / 2) ≤ inner ℝ p q ∨ -(1 / 2) ≤ inner ℝ p q' ∨ -(1 / 2) ≤ inner ℝ q q' := by
-    have h3 : 0 ≤ ‖p + q + q'‖ ^ 2 := sq_nonneg _
-    rw [norm_add_sq_real, norm_add_sq_real, inner_add_left,
-      hp.norm_right, hq.norm_right, hq'.norm_right] at h3
-    by_contra hc
-    simp only [not_or, not_le] at hc
-    obtain ⟨c1, c2, c3⟩ := hc
-    linarith
-  rcases hsum with hs | hs | hs
-  · have := key w v q p hq hp hwq hvp hw hv (by rwa [real_inner_comm])
-    rw [geoDist_comm] at this
-    exact absurd h₁ (not_le.2 this)
-  · have := key w' v q' p hq' hp hwq' hvp hw' hv (by rwa [real_inner_comm])
-    rw [geoDist_comm] at this
-    exact absurd h₂ (not_le.2 this)
-  · exact key w w' q q' hq hq' hwq hwq' hw hw'.le hs
-
-/-- The monotonicity of `ψ ↦ cos (ψ x) / cos ψ`, without derivatives. -/
-private theorem cos_mul_cos_le {a ψ x : ℝ} (hψ : 0 ≤ ψ) (hψa : ψ ≤ a) (ha : a ≤ Real.pi / 2)
-    (hx : x ∈ Icc (-1 : ℝ) 1) :
-    Real.cos a * Real.cos (ψ * x) ≤ Real.cos ψ * Real.cos (a * x) := by
-  have key : ∀ y ∈ Icc (-1 : ℝ) 1, Real.cos (a + ψ * y) ≤ Real.cos (ψ + a * y) := by
-    intro y hy
-    have h1 : 0 ≤ (a - ψ) * (1 - y) := mul_nonneg (by linarith) (by linarith [hy.2])
-    have h2 : 0 ≤ (a + ψ) * (1 + y) := mul_nonneg (by linarith) (by linarith [hy.1])
-    have h3 : ψ * y ≤ ψ := mul_le_of_le_one_right hψ hy.2
-    rw [← Real.cos_abs (ψ + a * y)]
-    exact Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) (by linarith)
-      (abs_le.2 ⟨by linarith, by linarith⟩)
-  have h1 := key x hx
-  have h2 := key (-x) ⟨by linarith [hx.2], by linarith [hx.1]⟩
-  simp only [mul_neg, ← sub_eq_add_neg] at h2
-  rw [Real.cos_add, Real.cos_add] at h1
-  rw [Real.cos_sub, Real.cos_sub] at h2
-  linarith
-
-/-- The integrand of the area of a segment is continuous on the arc. -/
-private theorem intervalIntegrable_segment (T : ℝ) {ψ : ℝ} (h0 : 0 ≤ ψ) (h1 : ψ < Real.pi / 2) :
-    IntervalIntegrable (fun φ ↦ Real.cos (Real.arctan (T / Real.cos φ))) volume (-ψ) ψ := by
-  refine ContinuousOn.intervalIntegrable ?_
-  rw [uIcc_of_le (by linarith)]
-  refine Real.continuous_cos.comp_continuousOn (Real.continuous_arctan.comp_continuousOn
-    (continuousOn_const.div Real.continuousOn_cos fun φ hφ ↦ ?_))
-  exact (Real.cos_pos_of_mem_Ioo ⟨by linarith [hφ.1], by linarith [hφ.2]⟩).ne'
-
-/-- The extreme case `t = δ/2`: the integral is `π/3`. -/
-private theorem IsEquilateral.integral_half_side {δ A R : ℝ} (h : IsEquilateral δ A R) :
-    ∫ φ in (-(A / 2))..(A / 2), Real.cos (Real.arctan (Real.tan (δ / 2) / Real.cos φ)) =
-      Real.pi / 3 := by
-  obtain ⟨hA0, hA1⟩ := h.angle_mem
-  obtain ⟨h0, h1⟩ := h.side_mem
-  have : 0 < Real.pi := Real.pi_pos
-  set c := Real.cos (δ / 2) with hc
-  have hc0 : 0 < c := Real.cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
-  have hc1 : c ≤ 1 := Real.cos_le_one _
-  have hder : ∀ φ ∈ uIcc (-(A / 2)) (A / 2), HasDerivAt (fun φ ↦ Real.arcsin (c * Real.sin φ))
-      (Real.cos (Real.arctan (Real.tan (δ / 2) / Real.cos φ))) φ := by
-    intro φ hφ
-    rw [uIcc_of_le (by linarith)] at hφ
-    have hcφ : 0 < Real.cos φ :=
-      Real.cos_pos_of_mem_Ioo ⟨by linarith [hφ.1], by linarith [hφ.2]⟩
-    have hs : (c * Real.sin φ) ^ 2 < 1 := by
-      have : Real.sin φ ^ 2 < 1 := by
-        rw [Real.sin_sq]
-        nlinarith
-      rw [mul_pow]
-      nlinarith [sq_nonneg (Real.sin φ), pow_le_one₀ (n := 2) hc0.le hc1]
-    have hs' := abs_lt.1 ((sq_lt_one_iff_abs_lt_one _).1 hs)
-    have hd := (Real.hasDerivAt_arcsin hs'.1.ne' hs'.2.ne).comp φ
-      ((Real.hasDerivAt_sin φ).const_mul c)
-    refine hd.congr_deriv ?_
-    have h1s : 0 < 1 - (c * Real.sin φ) ^ 2 := by linarith
-    have ht : 1 + (Real.tan (δ / 2) / Real.cos φ) ^ 2 =
-        (1 - (c * Real.sin φ) ^ 2) / (c * Real.cos φ) ^ 2 := by
-      rw [Real.tan_eq_sin_div_cos, ← hc, div_div, div_pow, Real.sin_sq, ← hc]
-      simp only [mul_pow]
-      rw [Real.sin_sq φ]
-      field_simp
-      ring
-    rw [Real.cos_arctan, ht, Real.sqrt_div h1s.le, Real.sqrt_sq (by positivity), one_div_div]
-    ring
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hder
-    (intervalIntegrable_segment _ (by linarith) (by linarith)), Real.sin_neg, mul_neg,
-    Real.arcsin_neg, hc, h.cos_mul_sin, ← Real.sin_pi_div_six,
-    Real.arcsin_sin (by linarith) (by linarith)]
-  ring
-
-/-- On the arc that is cut the point of the bisector is at distance at most `R`. -/
-private theorem cos_le_cos_arctan {R T ψ φ : ℝ} (hR : R ∈ Ioo 0 (Real.pi / 2))
-    (hT : Real.tan R * Real.cos ψ = T) (hT0 : 0 ≤ T) (hc : 0 < Real.cos φ)
-    (h : Real.cos ψ ≤ Real.cos φ) : Real.cos R ≤ Real.cos (Real.arctan (T / Real.cos φ)) := by
-  have htan : 0 < Real.tan R := Real.tan_pos_of_pos_of_lt_pi_div_two hR.1 hR.2
-  have h1 : T / Real.cos φ ≤ Real.tan R := by
-    rw [div_le_iff₀ hc, ← hT]
-    exact mul_le_mul_of_nonneg_left h htan.le
-  have h2 : Real.arctan (T / Real.cos φ) ≤ R := by
-    have := Real.arctan_strictMono.monotone h1
-    rwa [Real.arctan_tan (by linarith [hR.1, Real.pi_pos]) hR.2] at this
-  have h3 := Real.arctan_strictMono.monotone (div_nonneg hT0 hc.le)
-  rw [Real.arctan_zero] at h3
-  exact Real.cos_le_cos_of_nonneg_of_le_pi h3 (by linarith [hR.2, Real.pi_pos]) h2
-
-/-- The fraction `π/(3A)` of the extreme case is at least `cos R`. -/
-private theorem IsEquilateral.cos_radius_le {δ A R : ℝ} (h : IsEquilateral δ A R) :
-    Real.cos R ≤ Real.pi / (3 * A) := by
-  obtain ⟨hA0, hA1⟩ := h.angle_mem
-  obtain ⟨h0, h1⟩ := h.side_mem
-  have : 0 < Real.pi := Real.pi_pos
-  have htan : 0 ≤ Real.tan (δ / 2) :=
-    Real.tan_nonneg_of_nonneg_of_le_pi_div_two (by linarith) (by linarith)
-  have hle : ∫ _ in (-(A / 2))..(A / 2), Real.cos R ≤
-      ∫ φ in (-(A / 2))..(A / 2), Real.cos (Real.arctan (Real.tan (δ / 2) / Real.cos φ)) := by
-    refine intervalIntegral.integral_mono_on (by linarith) intervalIntegrable_const
-      (intervalIntegrable_segment _ (by linarith) (by linarith)) fun φ hφ ↦ ?_
-    refine cos_le_cos_arctan h.radius_mem h.tan_mul_cos htan
-      (Real.cos_pos_of_mem_Ioo ⟨by linarith [hφ.1], by linarith [hφ.2]⟩) ?_
-    rw [← Real.cos_abs φ]
-    exact Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) (by linarith)
-      (abs_le.2 ⟨hφ.1, hφ.2⟩)
-  rw [h.integral_half_side, intervalIntegral.integral_const, smul_eq_mul] at hle
-  rw [le_div_iff₀ (by linarith)]
-  linarith
-
-/-- The area of the part of the cap `B(v, R)` cut by the bisector of `v` and a point at distance
-`2t`, for `δ/2 ≤ t < R`, is at most the fraction `ψ/(A/2)` of the area cut when `t = δ/2`, where
-`ψ`, `cos ψ = tan t / tan R`, is half the angle of the arc that is cut. -/
-theorem IsEquilateral.integral_segment_le {δ A R : ℝ} (h : IsEquilateral δ A R) {t ψ : ℝ}
-    (ht : δ / 2 ≤ t) (htR : t < R) (hψ : ψ ∈ Ioo 0 (Real.pi / 2))
-    (hcos : Real.tan R * Real.cos ψ = Real.tan t) :
-    ∫ φ in (-ψ)..ψ, (Real.cos (Real.arctan (Real.tan t / Real.cos φ)) - Real.cos R) ≤
-      2 * ψ * (Real.pi / (3 * A) - Real.cos R) := by
-  obtain ⟨hA0, hA1⟩ := h.angle_mem
-  obtain ⟨h0, -⟩ := h.side_mem
-  obtain ⟨hR0, hR1⟩ := h.radius_mem
-  obtain ⟨hψ0, hψ1⟩ := hψ
-  have : 0 < Real.pi := Real.pi_pos
-  set a := A / 2 with ha
-  have ha0 : 0 < a := by linarith
-  have ha1 : a < Real.pi / 2 := by linarith
-  have htanR : 0 < Real.tan R := Real.tan_pos_of_pos_of_lt_pi_div_two hR0 hR1
-  have htd : 0 < Real.tan (δ / 2) :=
-    Real.tan_pos_of_pos_of_lt_pi_div_two (by linarith) (by linarith)
-  have htt : Real.tan (δ / 2) ≤ Real.tan t :=
-    Real.strictMonoOn_tan.monotoneOn ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ht
-  have hψa : ψ ≤ a := by
-    have : Real.cos a ≤ Real.cos ψ :=
-      le_of_mul_le_mul_left (by rw [h.tan_mul_cos, hcos]; exact htt) htanR
-    exact (Real.strictAntiOn_cos.le_iff_ge ⟨ha0.le, by linarith⟩ ⟨hψ0.le, by linarith⟩).1 this
-  set F : ℝ → ℝ := fun φ ↦ Real.cos (Real.arctan (Real.tan t / Real.cos φ))
-  set G : ℝ → ℝ := fun φ ↦ Real.cos (Real.arctan (Real.tan (δ / 2) / Real.cos φ))
-  have hpt : ∀ x ∈ Icc (-1 : ℝ) 1, F (ψ * x) ≤ G (a * x) := by
-    intro x hx
-    have hbound : ∀ b : ℝ, 0 ≤ b → b < Real.pi / 2 → 0 < Real.cos (b * x) := by
-      intro b hb0 hb1
-      have h1 : b * x ≤ b := mul_le_of_le_one_right hb0 hx.2
-      have h2 : b * (-1) ≤ b * x := mul_le_mul_of_nonneg_left hx.1 hb0
-      exact Real.cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
-    have hcψ := hbound ψ hψ0.le hψ1
-    have hca := hbound a ha0.le ha1
-    have hle : Real.tan (δ / 2) / Real.cos (a * x) ≤ Real.tan t / Real.cos (ψ * x) := by
-      rw [div_le_div_iff₀ hca hcψ, ← hcos, ← h.tan_mul_cos, mul_assoc, mul_assoc]
-      exact mul_le_mul_of_nonneg_left (cos_mul_cos_le hψ0.le hψa ha1.le hx) htanR.le
-    have h3 := Real.arctan_strictMono.monotone (div_nonneg htd.le hca.le)
-    rw [Real.arctan_zero] at h3
-    exact Real.cos_le_cos_of_nonneg_of_le_pi h3
-      (by linarith [Real.arctan_lt_pi_div_two (Real.tan t / Real.cos (ψ * x))])
-      (Real.arctan_strictMono.monotone hle)
-  have hFi : IntervalIntegrable F volume (-ψ) ψ := intervalIntegrable_segment _ hψ0.le hψ1
-  have hGi : IntervalIntegrable G volume (-a) a := intervalIntegrable_segment _ ha0.le ha1
-  have hFi' : IntervalIntegrable (fun x ↦ F (ψ * x)) volume (-1) 1 := by
-    have := hFi.comp_mul_left (c := ψ)
-    rwa [neg_div, div_self hψ0.ne'] at this
-  have hGi' : IntervalIntegrable (fun x ↦ G (a * x)) volume (-1) 1 := by
-    have := hGi.comp_mul_left (c := a)
-    rwa [neg_div, div_self ha0.ne'] at this
-  have hmono := intervalIntegral.integral_mono_on (by norm_num) hFi' hGi' hpt
-  have hFs := intervalIntegral.mul_integral_comp_mul_left (f := F) (a := -1) (b := 1) ψ
-  have hGs := intervalIntegral.mul_integral_comp_mul_left (f := G) (a := -1) (b := 1) a
-  rw [mul_neg_one, mul_one] at hFs hGs
-  have hGv : ∫ φ in (-a)..a, G φ = Real.pi / 3 := h.integral_half_side
-  have hfin : ∫ φ in (-ψ)..ψ, F φ ≤ ψ * (Real.pi / 3 / a) := by
-    rw [← hFs]
-    refine mul_le_mul_of_nonneg_left (hmono.trans_eq ?_) hψ0.le
-    rw [eq_div_iff ha0.ne', mul_comm, hGs, hGv]
-  have hA : ψ * (Real.pi / 3 / a) = 2 * ψ * (Real.pi / (3 * A)) := by
-    have : A ≠ 0 := by linarith
-    rw [ha]
-    field_simp
-  change ∫ φ in (-ψ)..ψ, (F φ - Real.cos R) ≤ _
-  rw [intervalIntegral.integral_sub hFi intervalIntegrable_const,
-    intervalIntegral.integral_const, smul_eq_mul]
-  linarith
 
 /-- A bounded measurable function is integrable on an interval. -/
 private theorem intervalIntegrable_of_bounded {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ}
@@ -529,7 +92,7 @@ private theorem integral_arc {r ψ : ℝ} (hψ : ψ ∈ Ioo 0 (Real.pi / 2)) (hr
       (Ioo_subset_Ioc_self.trans (Ioc_subset_Ioc (by linarith) (by linarith))),
     intervalIntegral.integral_of_le (by linarith), integral_Ioc_eq_integral_Ioo]
 
-/-- The cell is open. -/
+/-- The truncated Voronoi cell is measurable. -/
 private theorem measurableSet_cell (v : Sph 2) (R : ℝ) (W : Finset (Sph 2)) :
     MeasurableSet {u | geoDist v u < R ∧ ∀ w ∈ W, geoDist v u < geoDist w u} := by
   have : {u | geoDist v u < R ∧ ∀ w ∈ W, geoDist v u < geoDist w u} =
@@ -597,9 +160,7 @@ private theorem tan_mul_lt {R T θ C r : ℝ} (hθ : 0 < θ) (hθR : θ < R) (hR
   rcases le_or_gt C 0 with hC | hC
   · exact (mul_nonpos_of_nonneg_of_nonpos htθ.le hC).trans_lt hT
   by_cases hx : r < C
-  · have hβ0 : 0 ≤ Real.arctan (T / C) := by
-      have := Real.arctan_strictMono.monotone (div_nonneg hT.le hC.le)
-      rwa [Real.arctan_zero] at this
+  · have hβ0 : 0 ≤ Real.arctan (T / C) := Real.arctan_nonneg.2 (div_nonneg hT.le hC.le)
     have hβ1 := Real.arctan_lt_pi_div_two (T / C)
     have hθβ : θ < Real.arctan (T / C) :=
       (Real.strictAntiOn_cos.lt_iff_gt ⟨hβ0, by linarith⟩ ⟨hθ.le, by linarith⟩).1 (h hx)
@@ -612,6 +173,229 @@ private theorem tan_mul_lt {R T θ C r : ℝ} (hθ : 0 < θ) (hθR : θ < R) (hR
       _ ≤ Real.tan R * r := mul_le_mul_of_nonneg_left (not_lt.1 hx) htR.le
       _ = T := hr
 
+/-! ### The area cut from the cap by one point
+
+The point `sphPt φ (2t)` cuts from the slice of longitude `x` of the cap `B(N, R)` around the north
+pole `N` the colatitudes beyond its bisector with `N`, if `cos (x - φ) > tan t / tan R`. -/
+
+/-- The area cut from the slice of longitude `x`. -/
+private def cutArea (R t φ x : ℝ) : ℝ :=
+  if Real.tan t / Real.tan R < Real.cos (x - φ) then
+    Real.cos (Real.arctan (Real.tan t / Real.cos (x - φ))) - Real.cos R else 0
+
+/-- The indicator of the arc of longitudes where the slice is cut. -/
+private def arcIndicator (R t φ x : ℝ) : ℝ :=
+  if Real.tan t / Real.tan R < Real.cos (x - φ) then 1 else 0
+
+/-- Half the angle `ψ = arccos (tan t / tan R)` of the arc. -/
+private lemma half_arc_spec {R t : ℝ} (hR : R ∈ Ioo 0 (Real.pi / 2)) (ht : t ∈ Ioo 0 R) :
+    0 < Real.tan t / Real.tan R ∧
+      Real.arccos (Real.tan t / Real.tan R) ∈ Ioo 0 (Real.pi / 2) ∧
+      Real.cos (Real.arccos (Real.tan t / Real.tan R)) = Real.tan t / Real.tan R ∧
+      Real.tan R * (Real.tan t / Real.tan R) = Real.tan t := by
+  have := Real.pi_pos
+  have htanR : 0 < Real.tan R := Real.tan_pos_of_pos_of_lt_pi_div_two hR.1 hR.2
+  have htan : 0 < Real.tan t :=
+    Real.tan_pos_of_pos_of_lt_pi_div_two ht.1 (ht.2.trans hR.2)
+  have hlt : Real.tan t < Real.tan R :=
+    Real.strictMonoOn_tan ⟨by linarith [ht.1], ht.2.trans hR.2⟩ ⟨by linarith [hR.1], hR.2⟩ ht.2
+  have hr0 : 0 < Real.tan t / Real.tan R := div_pos htan htanR
+  have hr1 : Real.tan t / Real.tan R < 1 := (div_lt_one htanR).2 hlt
+  exact ⟨hr0, ⟨Real.arccos_pos.2 hr1, Real.arccos_lt_pi_div_two.2 hr0⟩,
+    Real.cos_arccos (by linarith) hr1.le, mul_div_cancel₀ _ htanR.ne'⟩
+
+private lemma cutArea_nonneg {R t : ℝ} (hR : R ∈ Ioo 0 (Real.pi / 2)) (ht : t ∈ Ioo 0 R)
+    (φ x : ℝ) : 0 ≤ cutArea R t φ x := by
+  obtain ⟨hr0, -, hcψ, hrR⟩ := half_arc_spec hR ht
+  unfold cutArea
+  split_ifs with hx
+  · refine sub_nonneg.2 (cos_le_cos_arctan (ψ := Real.arccos (Real.tan t / Real.tan R)) hR ?_
+      (Real.tan_nonneg_of_nonneg_of_le_pi_div_two ht.1.le (ht.2.trans hR.2).le)
+      (hr0.trans hx) ?_)
+    · rw [hcψ, hrR]
+    · rw [hcψ]
+      exact hx.le
+  · exact le_rfl
+
+private lemma measurable_cutArea (R t φ : ℝ) : Measurable (cutArea R t φ) :=
+  Measurable.ite (measurableSet_lt measurable_const (by fun_prop)) (by fun_prop)
+    measurable_const
+
+private lemma measurable_arcIndicator (R t φ : ℝ) : Measurable (arcIndicator R t φ) :=
+  Measurable.ite (measurableSet_lt measurable_const (by fun_prop)) measurable_const
+    measurable_const
+
+private lemma intervalIntegrable_cutArea (R t φ a b : ℝ) :
+    IntervalIntegrable (cutArea R t φ) volume a b := by
+  refine intervalIntegrable_of_bounded (measurable_cutArea R t φ) (C := 2) (fun x ↦ ?_) _ _
+  unfold cutArea
+  rw [Real.norm_eq_abs]
+  split_ifs
+  · exact (abs_sub _ _).trans
+      ((add_le_add (Real.abs_cos_le_one _) (Real.abs_cos_le_one _)).trans_eq one_add_one_eq_two)
+  · norm_num
+
+private lemma intervalIntegrable_arcIndicator (R t φ a b : ℝ) :
+    IntervalIntegrable (arcIndicator R t φ) volume a b := by
+  refine intervalIntegrable_of_bounded (measurable_arcIndicator R t φ) (C := 1) (fun x ↦ ?_) _ _
+  unfold arcIndicator
+  split_ifs <;> norm_num
+
+/-- The length of the arc is `2ψ`. -/
+private lemma integral_arcIndicator {R t : ℝ} (hR : R ∈ Ioo 0 (Real.pi / 2)) (ht : t ∈ Ioo 0 R)
+    (φ : ℝ) : ∫ x in (-Real.pi)..Real.pi, arcIndicator R t φ x =
+      2 * Real.arccos (Real.tan t / Real.tan R) := by
+  obtain ⟨-, hψ, hcψ, -⟩ := half_arc_spec hR ht
+  refine (integral_arc hψ hcψ (fun _ ↦ 1) φ).trans ?_
+  rw [intervalIntegral.integral_const, smul_eq_mul]
+  ring
+
+/-- The area cut by one point is at most the fraction `ψ/π` of `2π (π/(3A) - cos R)`. -/
+private lemma IsEquilateral.integral_cutArea_le {δ A R t : ℝ} (h : IsEquilateral δ A R)
+    (ht : δ / 2 ≤ t) (htR : t < R) (φ : ℝ) :
+    ∫ x in (-Real.pi)..Real.pi, cutArea R t φ x ≤
+      2 * Real.arccos (Real.tan t / Real.tan R) * (Real.pi / (3 * A) - Real.cos R) := by
+  have ht0 : 0 < t := lt_of_lt_of_le (half_pos h.side_mem.1) ht
+  obtain ⟨-, hψ, hcψ, hrR⟩ := half_arc_spec h.radius_mem ⟨ht0, htR⟩
+  have := integral_arc hψ hcψ
+    (fun c ↦ Real.cos (Real.arctan (Real.tan t / c)) - Real.cos R) φ
+  exact this.trans_le (h.integral_segment_le ht htR hψ (by rw [hcψ, hrR]))
+
+/-! ### The cell of the north pole -/
+
+/-- The arcs cut by points at mutual distances at least `δ` are disjoint. -/
+private lemma IsEquilateral.sum_arcIndicator_le_one {δ A R : ℝ} (h : IsEquilateral δ A R)
+    (N : Finset (Sph 2)) (φ t : Sph 2 → ℝ) (hw : ∀ w ∈ N, w = sphPt (φ w) (2 * t w))
+    (ht : ∀ w ∈ N, t w ∈ Ioo 0 R) (hv : ∀ w ∈ N, δ ≤ geoDist northPole w)
+    (hW : ∀ w ∈ N, ∀ w' ∈ N, w ≠ w' → δ ≤ geoDist w w') (x : ℝ) :
+    ∑ w ∈ N, arcIndicator R (t w) (φ w) x ≤ 1 := by
+  obtain ⟨hR0, hR1⟩ := h.radius_mem
+  have : 0 < Real.pi := Real.pi_pos
+  have htanR : 0 < Real.tan R := Real.tan_pos_of_pos_of_lt_pi_div_two hR0 hR1
+  have hfar : ∀ w ∈ N, Real.tan (t w) / Real.tan R < Real.cos (x - φ w) →
+      geoDist (sphPt x R) w < R := by
+    intro w hwN hx
+    obtain ⟨ht0, htR⟩ := ht w hwN
+    obtain ⟨-, -, -, hrR⟩ := half_arc_spec h.radius_mem (ht w hwN)
+    have h1 := geoDist_lt_of_tan_lt (t := t w) (φ := φ w) (x := x) h.radius_mem
+      ⟨ht0, htR.trans hR1⟩ (hrR.symm.trans_lt (mul_lt_mul_of_pos_left hx htanR))
+    rwa [← hw w hwN] at h1
+  have hu : geoDist (sphPt x R) northPole ≤ R := by
+    rw [geoDist_comm, geoDist_northPole_sphPt x hR0.le (by linarith)]
+  unfold arcIndicator
+  rw [Finset.sum_boole]
+  refine Nat.cast_le_one.2 (Finset.card_le_one.2 fun w hw₁ w' hw₂ ↦ ?_)
+  obtain ⟨hwN, hwx⟩ := Finset.mem_filter.1 hw₁
+  obtain ⟨hwN', hwx'⟩ := Finset.mem_filter.1 hw₂
+  by_contra hne
+  exact absurd (hW w hwN w' hwN' hne) (not_le.2 (h.not_three hu (hfar w hwN hwx)
+    (hfar w' hwN' hwx') (hv w hwN) (hv w' hwN')))
+
+/-- The sum of the areas cut by the points is at most `2π (π/(3A) - cos R)`. -/
+private lemma IsEquilateral.sum_integral_cutArea_le {δ A R : ℝ} (h : IsEquilateral δ A R)
+    (N : Finset (Sph 2)) (φ t : Sph 2 → ℝ) (hw : ∀ w ∈ N, w = sphPt (φ w) (2 * t w))
+    (ht : ∀ w ∈ N, δ / 2 ≤ t w ∧ t w < R) (hv : ∀ w ∈ N, δ ≤ geoDist northPole w)
+    (hW : ∀ w ∈ N, ∀ w' ∈ N, w ≠ w' → δ ≤ geoDist w w') :
+    ∑ w ∈ N, ∫ x in (-Real.pi)..Real.pi, cutArea R (t w) (φ w) x ≤
+      2 * Real.pi * (Real.pi / (3 * A) - Real.cos R) := by
+  have : 0 < Real.pi := Real.pi_pos
+  have ht' : ∀ w ∈ N, t w ∈ Ioo 0 R := fun w hwN ↦
+    ⟨lt_of_lt_of_le (half_pos h.side_mem.1) (ht w hwN).1, (ht w hwN).2⟩
+  have hsum : ∑ w ∈ N, 2 * Real.arccos (Real.tan (t w) / Real.tan R) ≤ 2 * Real.pi := by
+    rw [← Finset.sum_congr rfl fun w hwN ↦ integral_arcIndicator h.radius_mem (ht' w hwN) (φ w),
+      ← intervalIntegral.integral_finsetSum fun w _ ↦ intervalIntegrable_arcIndicator ..]
+    have hi : IntervalIntegrable (fun x ↦ ∑ w ∈ N, arcIndicator R (t w) (φ w) x) volume
+        (-Real.pi) Real.pi := by
+      simpa only [Finset.sum_fn] using
+        IntervalIntegrable.sum N fun w _ ↦ intervalIntegrable_arcIndicator R (t w) (φ w) _ _
+    refine (intervalIntegral.integral_mono_on (by linarith) hi (intervalIntegrable_const (c := 1))
+      fun x _ ↦ h.sum_arcIndicator_le_one N φ t hw ht' hv hW x).trans_eq ?_
+    rw [intervalIntegral.integral_const, smul_eq_mul]
+    ring
+  refine (Finset.sum_le_sum fun w hwN ↦
+    h.integral_cutArea_le (ht w hwN).1 (ht w hwN).2 (φ w)).trans ?_
+  rw [← Finset.sum_mul]
+  exact mul_le_mul_of_nonneg_right hsum (sub_nonneg.2 h.cos_radius_le)
+
+/-- The slice `θ < arccos (cos R + ∑_w k_w x)` is contained in the cell, `k_w` the area cut by the
+point `w ∈ N`; the points out of `N` are too far to cut the cap. -/
+private lemma mem_cell_of_lt_slice {R : ℝ} (hR : R ∈ Ioo 0 (Real.pi / 2))
+    (W N : Finset (Sph 2)) (φ t : Sph 2 → ℝ) (hw : ∀ w ∈ N, w = sphPt (φ w) (2 * t w))
+    (ht : ∀ w ∈ N, t w ∈ Ioo 0 R) (hfar : ∀ w ∈ W, w ∉ N → 2 * R ≤ geoDist northPole w)
+    (x : ℝ) {θ : ℝ}
+    (hθ : θ ∈ Ioo 0 (Real.arccos (Real.cos R + ∑ w ∈ N, cutArea R (t w) (φ w) x))) :
+    sphPt x θ ∈ {u | geoDist northPole u < R ∧ ∀ w ∈ W, geoDist northPole u < geoDist w u} := by
+  obtain ⟨hR0, hR1⟩ := hR
+  have : 0 < Real.pi := Real.pi_pos
+  have hk0 : ∀ w ∈ N, 0 ≤ cutArea R (t w) (φ w) x := fun w hwN ↦
+    cutArea_nonneg ⟨hR0, hR1⟩ (ht w hwN) _ _
+  set y := Real.cos R + ∑ w ∈ N, cutArea R (t w) (φ w) x
+  have hyR : Real.cos R ≤ y := le_add_of_nonneg_right (Finset.sum_nonneg hk0)
+  have hθ0 := hθ.1
+  have hy1 : y < 1 := Real.arccos_pos.1 (hθ0.trans hθ.2)
+  have hcosR : 0 ≤ Real.cos R := Real.cos_nonneg_of_mem_Icc ⟨by linarith, hR1.le⟩
+  have hyθ : y < Real.cos θ := by
+    have := Real.cos_lt_cos_of_nonneg_of_le_pi hθ0.le (Real.arccos_le_pi _) hθ.2
+    rwa [Real.cos_arccos (by linarith) hy1.le] at this
+  have hθR : θ < R :=
+    (Real.strictAntiOn_cos.lt_iff_gt ⟨hR0.le, by linarith⟩
+      ⟨hθ0.le, hθ.2.le.trans (Real.arccos_le_pi _)⟩).1 (hyR.trans_lt hyθ)
+  have hd : geoDist northPole (sphPt x θ) = θ :=
+    geoDist_northPole_sphPt x hθ0.le (by linarith)
+  refine ⟨hd.trans_lt hθR, fun w hwW ↦ ?_⟩
+  rw [hd]
+  by_cases hwN : w ∈ N
+  · obtain ⟨ht0, htR⟩ := ht w hwN
+    obtain ⟨-, -, -, hrR⟩ := half_arc_spec ⟨hR0, hR1⟩ (ht w hwN)
+    have htan : 0 < Real.tan (t w) :=
+      Real.tan_pos_of_pos_of_lt_pi_div_two ht0 (htR.trans hR1)
+    have h1 := lt_geoDist_of_tan_lt (θ := θ) (t := t w) (φ := φ w) (x := x)
+      ⟨hθ0, hθR.trans hR1⟩ ⟨ht0, htR.trans hR1⟩
+      (tan_mul_lt hθ0 hθR hR1 htan hrR fun hx ↦ by
+        have hkx : Real.cos R + cutArea R (t w) (φ w) x < Real.cos θ :=
+          lt_of_le_of_lt (add_le_add le_rfl (Finset.single_le_sum hk0 hwN)) hyθ
+        simpa only [cutArea, ite_eq_left hx, add_sub_cancel] using hkx)
+    rwa [← hw w hwN] at h1
+  · have h2R := hfar w hwW hwN
+    have htri := geoDist_triangle northPole (sphPt x θ) w
+    rw [hd, geoDist_comm (sphPt x θ)] at htri
+    linarith
+
+/-- The area of the slices `θ < arccos (c + ∑_w k_w x)` is at least `2π (1 - c)` minus the areas
+`∫ k_w`. -/
+private lemma le_integral_slices {ι : Type*} (N : Finset ι) {c : ℝ} (hc : -1 ≤ c)
+    (k : ι → ℝ → ℝ) (hk0 : ∀ w ∈ N, ∀ x, 0 ≤ k w x) (hkm : ∀ w, Measurable (k w))
+    (hki : ∀ w, IntervalIntegrable (k w) volume (-Real.pi) Real.pi) :
+    2 * Real.pi * (1 - c) - ∑ w ∈ N, ∫ x in (-Real.pi)..Real.pi, k w x ≤
+      ∫ x in (-Real.pi)..Real.pi, (1 - Real.cos (Real.arccos (c + ∑ w ∈ N, k w x))) := by
+  have : 0 < Real.pi := Real.pi_pos
+  have hci : IntervalIntegrable (fun _ ↦ 1 - c) volume (-Real.pi) Real.pi :=
+    intervalIntegrable_const
+  have hsi : IntervalIntegrable (fun x ↦ ∑ w ∈ N, k w x) volume (-Real.pi) Real.pi := by
+    simpa only [Finset.sum_fn] using IntervalIntegrable.sum N fun w _ ↦ hki w
+  have hle : ∀ x, 1 - c - ∑ w ∈ N, k w x ≤
+      1 - Real.cos (Real.arccos (c + ∑ w ∈ N, k w x)) := by
+    intro x
+    have h0 : 0 ≤ ∑ w ∈ N, k w x := Finset.sum_nonneg fun w hwN ↦ hk0 w hwN x
+    have : Real.cos (Real.arccos (c + ∑ w ∈ N, k w x)) ≤ c + ∑ w ∈ N, k w x := by
+      rcases le_total (c + ∑ w ∈ N, k w x) 1 with h1 | h1
+      · rw [Real.cos_arccos (by linarith) h1]
+      · rw [Real.arccos_of_one_le h1, Real.cos_zero]
+        exact h1
+    linarith
+  have hint : IntervalIntegrable
+      (fun x ↦ 1 - Real.cos (Real.arccos (c + ∑ w ∈ N, k w x))) volume (-Real.pi) Real.pi := by
+    refine intervalIntegrable_of_bounded (by fun_prop) (C := 2) (fun x ↦ ?_) _ _
+    rw [Real.norm_eq_abs, abs_le]
+    constructor <;> linarith [Real.cos_le_one (Real.arccos (c + ∑ w ∈ N, k w x)),
+      Real.neg_one_le_cos (Real.arccos (c + ∑ w ∈ N, k w x))]
+  refine le_of_eq_of_le ?_
+    (intervalIntegral.integral_mono_on (by linarith) (hci.sub hsi) hint fun x _ ↦ hle x)
+  rw [intervalIntegral.integral_sub hci hsi,
+    intervalIntegral.integral_finsetSum fun w _ ↦ hki w, intervalIntegral.integral_const,
+    smul_eq_mul]
+  ring
+
 /-- `le_surface_cell` for the cell of the north pole. -/
 private theorem IsEquilateral.le_surface_cell_north {δ A R : ℝ} (h : IsEquilateral δ A R)
     (W : Finset (Sph 2)) (hv : ∀ w ∈ W, δ ≤ geoDist northPole w)
@@ -619,186 +403,37 @@ private theorem IsEquilateral.le_surface_cell_north {δ A R : ℝ} (h : IsEquila
     2 * Real.pi * (1 - Real.pi / (3 * A)) ≤
       (surface 2).real
         {u | geoDist northPole u < R ∧ ∀ w ∈ W, geoDist northPole u < geoDist w u} := by
-  obtain ⟨hR0, hR1⟩ := h.radius_mem
-  obtain ⟨hδ0, -⟩ := h.side_mem
-  have : 0 < Real.pi := Real.pi_pos
-  have htanR : 0 < Real.tan R := Real.tan_pos_of_pos_of_lt_pi_div_two hR0 hR1
-  have hcosR : 0 < Real.cos R := Real.cos_pos_of_mem_Ioo ⟨by linarith, hR1⟩
+  have hδ0 := h.side_mem.1
   choose φ _ hφ using exists_sphPt_eq
   set t : Sph 2 → ℝ := fun w ↦ geoDist northPole w / 2 with ht
-  set r : Sph 2 → ℝ := fun w ↦ Real.tan (t w) / Real.tan R with hr
-  set ψ : Sph 2 → ℝ := fun w ↦ Real.arccos (r w)
   set N := W.filter fun w ↦ geoDist northPole w < 2 * R
-  have hw : ∀ w, w = sphPt (φ w) (2 * t w) := fun w ↦ by
+  have hsub : ∀ w ∈ N, w ∈ W := fun w hwN ↦ (Finset.mem_filter.1 hwN).1
+  have hw : ∀ w ∈ N, w = sphPt (φ w) (2 * t w) := fun w _ ↦ by
     have : 2 * t w = geoDist northPole w := by
       simp only [ht]
       ring
     rw [this]
     exact hφ w
-  have hnear : ∀ w ∈ N, δ / 2 ≤ t w ∧ t w < R ∧ 0 < Real.tan (t w) ∧
-      ψ w ∈ Ioo 0 (Real.pi / 2) ∧ Real.cos (ψ w) = r w ∧ Real.tan R * r w = Real.tan (t w) := by
+  have hnear : ∀ w ∈ N, δ / 2 ≤ t w ∧ t w < R := by
     intro w hwN
     obtain ⟨hwW, hw2⟩ := Finset.mem_filter.1 hwN
-    have h1 : δ / 2 ≤ t w := by
-      simp only [ht]
-      linarith [hv w hwW]
-    have h2 : t w < R := by
-      simp only [ht]
-      linarith
-    have htan : 0 < Real.tan (t w) :=
-      Real.tan_pos_of_pos_of_lt_pi_div_two (by linarith) (by linarith)
-    have hlt : Real.tan (t w) < Real.tan R :=
-      Real.strictMonoOn_tan ⟨by linarith, by linarith⟩ ⟨by linarith, hR1⟩ h2
-    have hr0 : 0 < r w := div_pos htan htanR
-    have hr1 : r w < 1 := (div_lt_one htanR).2 hlt
-    refine ⟨h1, h2, htan, ⟨Real.arccos_pos.2 hr1, Real.arccos_lt_pi_div_two.2 hr0⟩,
-      Real.cos_arccos (by linarith) hr1.le, ?_⟩
-    simp only [hr]
-    rw [mul_div_cancel₀ _ htanR.ne']
-  set k : Sph 2 → ℝ → ℝ := fun w x ↦ if r w < Real.cos (x - φ w) then
-    Real.cos (Real.arctan (Real.tan (t w) / Real.cos (x - φ w))) - Real.cos R else 0 with hk
-  set f : Sph 2 → ℝ → ℝ := fun w x ↦ if r w < Real.cos (x - φ w) then 1 else 0 with hf
-  have hk0 : ∀ w ∈ N, ∀ x, 0 ≤ k w x := by
-    intro w hwN x
-    obtain ⟨-, -, htan, -, hcψ, hrR⟩ := hnear w hwN
-    simp only [hk]
-    split_ifs with hx
-    · have hr0 : 0 < r w := div_pos htan htanR
-      refine sub_nonneg.2 (cos_le_cos_arctan (ψ := ψ w) h.radius_mem ?_ htan.le
-        (hr0.trans hx) ?_)
-      · rw [hcψ, hrR]
-      · rw [hcψ]
-        exact hx.le
-    · exact le_rfl
-  have hkm : ∀ w, Measurable (k w) := fun w ↦
-    Measurable.ite (measurableSet_lt measurable_const (by fun_prop)) (by fun_prop)
-      measurable_const
-  have hfm : ∀ w, Measurable (f w) := fun w ↦
-    Measurable.ite (measurableSet_lt measurable_const (by fun_prop)) measurable_const
-      measurable_const
-  have hki : ∀ w, IntervalIntegrable (k w) volume (-Real.pi) Real.pi := by
-    intro w
-    refine intervalIntegrable_of_bounded (hkm w) (C := 2) (fun x ↦ ?_) _ _
-    simp only [hk, Real.norm_eq_abs]
-    split_ifs
-    · exact (abs_sub _ _).trans
-        ((add_le_add (Real.abs_cos_le_one _) (Real.abs_cos_le_one _)).trans_eq one_add_one_eq_two)
-    · norm_num
-  have hfi : ∀ w, IntervalIntegrable (f w) volume (-Real.pi) Real.pi := by
-    intro w
-    refine intervalIntegrable_of_bounded (hfm w) (C := 1) (fun x ↦ ?_) _ _
-    simp only [hf]
-    split_ifs <;> norm_num
-  -- the arcs of different points are disjoint
-  have hdisj : ∀ x, ∑ w ∈ N, f w x ≤ 1 := by
-    intro x
-    have hfar : ∀ w ∈ N, r w < Real.cos (x - φ w) → geoDist (sphPt x R) w < R := by
-      intro w hwN hx
-      obtain ⟨h1, h2, -, -, -, hrR⟩ := hnear w hwN
-      rw [hw w]
-      refine geoDist_lt_of_tan_lt h.radius_mem ⟨by linarith, by linarith⟩ ?_
-      rw [← hrR]
-      exact mul_lt_mul_of_pos_left hx htanR
-    have hu : geoDist (sphPt x R) northPole ≤ R := by
-      rw [geoDist_comm, geoDist_northPole_sphPt x hR0.le (by linarith)]
-    simp only [hf]
-    rw [Finset.sum_boole]
-    refine Nat.cast_le_one.2 (Finset.card_le_one.2 fun w hw₁ w' hw₂ ↦ ?_)
-    obtain ⟨hwN, hwx⟩ := Finset.mem_filter.1 hw₁
-    obtain ⟨hwN', hwx'⟩ := Finset.mem_filter.1 hw₂
-    have hwW := (Finset.mem_filter.1 hwN).1
-    have hwW' := (Finset.mem_filter.1 hwN').1
-    by_contra hne
-    exact absurd (hW w hwW w' hwW' hne) (not_le.2 (h.not_three hu (hfar w hwN hwx)
-      (hfar w' hwN' hwx') (hv w hwW) (hv w' hwW')))
-  -- the slices of the cell
-  set y : ℝ → ℝ := fun x ↦ Real.cos R + ∑ w ∈ N, k w x with hy
-  have hym : Measurable y := measurable_const.add (Finset.measurable_sum _ fun w _ ↦ hkm w)
-  have hyR : ∀ x, Real.cos R ≤ y x := fun x ↦
-    le_add_of_nonneg_right (Finset.sum_nonneg fun w hwN ↦ hk0 w hwN x)
+    constructor <;> simp only [ht] <;> linarith [hv w hwW]
+  have hnear' : ∀ w ∈ N, t w ∈ Ioo 0 R := fun w hwN ↦
+    ⟨lt_of_lt_of_le (half_pos hδ0) (hnear w hwN).1, (hnear w hwN).2⟩
+  set k : Sph 2 → ℝ → ℝ := fun w ↦ cutArea R (t w) (φ w) with hk
   have hslice := integral_le_surface (measurableSet_cell northPole R W)
-    (ρ := fun x ↦ Real.arccos (y x)) (Real.continuous_arccos.measurable.comp hym)
-    (fun x ↦ Real.arccos_nonneg _) (fun x ↦ Real.arccos_le_pi _) (by
-      intro x _ θ hθ
-      have hθ0 := hθ.1
-      have hy1 : y x < 1 := Real.arccos_pos.1 (hθ0.trans hθ.2)
-      have hyθ : y x < Real.cos θ := by
-        have := Real.cos_lt_cos_of_nonneg_of_le_pi hθ0.le (Real.arccos_le_pi _) hθ.2
-        rwa [Real.cos_arccos (by linarith [hyR x]) hy1.le] at this
-      have hθR : θ < R :=
-        (Real.strictAntiOn_cos.lt_iff_gt ⟨hR0.le, by linarith⟩
-          ⟨hθ0.le, hθ.2.le.trans (Real.arccos_le_pi _)⟩).1 ((hyR x).trans_lt hyθ)
-      have hd : geoDist northPole (sphPt x θ) = θ :=
-        geoDist_northPole_sphPt x hθ0.le (by linarith)
-      refine ⟨hd.trans_lt hθR, fun w hwW ↦ ?_⟩
-      rw [hd]
-      by_cases hwN : w ∈ N
-      · obtain ⟨h1, h2, htan, -, -, hrR⟩ := hnear w hwN
-        rw [hw w]
-        refine lt_geoDist_of_tan_lt ⟨hθ0, by linarith⟩ ⟨by linarith, by linarith⟩
-          (tan_mul_lt hθ0 hθR hR1 htan hrR fun hx ↦ ?_)
-        have hkx : Real.cos R + k w x < Real.cos θ :=
-          lt_of_le_of_lt (add_le_add le_rfl
-            (Finset.single_le_sum (fun w' hw' ↦ hk0 w' hw' x) hwN)) hyθ
-        simpa only [hk, ite_eq_left hx, add_sub_cancel] using hkx
-      · have h2R : 2 * R ≤ geoDist northPole w :=
-          not_lt.1 fun hlt ↦ hwN (Finset.mem_filter.2 ⟨hwW, hlt⟩)
-        have htri := geoDist_triangle northPole (sphPt x θ) w
-        rw [hd, geoDist_comm (sphPt x θ)] at htri
-        linarith)
-  have hci : ∀ c : ℝ, IntervalIntegrable (fun _ ↦ c) volume (-Real.pi) Real.pi :=
-    fun _ ↦ intervalIntegrable_const
-  have hsi : IntervalIntegrable (fun x ↦ ∑ w ∈ N, k w x) volume (-Real.pi) Real.pi := by
-    simpa only [Finset.sum_fn] using IntervalIntegrable.sum N fun w _ ↦ hki w
-  have hfsi : IntervalIntegrable (fun x ↦ ∑ w ∈ N, f w x) volume (-Real.pi) Real.pi := by
-    simpa only [Finset.sum_fn] using IntervalIntegrable.sum N fun w _ ↦ hfi w
-  have hlow : 2 * Real.pi * (1 - Real.cos R) - ∑ w ∈ N, ∫ x in (-Real.pi)..Real.pi, k w x ≤
-      ∫ x in (-Real.pi)..Real.pi, (1 - Real.cos (Real.arccos (y x))) := by
-    have hle : ∀ x, 1 - Real.cos R - ∑ w ∈ N, k w x ≤ 1 - Real.cos (Real.arccos (y x)) := by
-      intro x
-      have : Real.cos (Real.arccos (y x)) ≤ y x := by
-        rcases le_total (y x) 1 with h1 | h1
-        · rw [Real.cos_arccos (by linarith [hyR x]) h1]
-        · rw [Real.arccos_of_one_le h1, Real.cos_zero]
-          exact h1
-      simp only [hy] at this ⊢
-      linarith
-    have hint : IntervalIntegrable (fun x ↦ 1 - Real.cos (Real.arccos (y x))) volume
-        (-Real.pi) Real.pi := by
-      refine intervalIntegrable_of_bounded (by fun_prop) (C := 2) (fun x ↦ ?_) _ _
-      rw [Real.norm_eq_abs, abs_le]
-      constructor <;> linarith [Real.cos_le_one (Real.arccos (y x)),
-        Real.neg_one_le_cos (Real.arccos (y x))]
-    refine le_of_eq_of_le ?_
-      (intervalIntegral.integral_mono_on (by linarith) ((hci _).sub hsi) hint fun x _ ↦ hle x)
-    rw [intervalIntegral.integral_sub (hci _) hsi,
-      intervalIntegral.integral_finsetSum fun w _ ↦ hki w, intervalIntegral.integral_const,
-      smul_eq_mul]
-    ring
-  have hIk : ∀ w ∈ N, ∫ x in (-Real.pi)..Real.pi, k w x ≤
-      2 * ψ w * (Real.pi / (3 * A) - Real.cos R) := by
-    intro w hwN
-    obtain ⟨h1, h2, -, hψm, hcψ, hrR⟩ := hnear w hwN
-    have := integral_arc hψm hcψ
-      (fun c ↦ Real.cos (Real.arctan (Real.tan (t w) / c)) - Real.cos R) (φ w)
-    exact this.trans_le (h.integral_segment_le h1 h2 hψm (by rw [hcψ, hrR]))
-  have hIf : ∀ w ∈ N, ∫ x in (-Real.pi)..Real.pi, f w x = 2 * ψ w := by
-    intro w hwN
-    obtain ⟨-, -, -, hψm, hcψ, -⟩ := hnear w hwN
-    refine (integral_arc hψm hcψ (fun _ ↦ 1) (φ w)).trans ?_
-    rw [intervalIntegral.integral_const, smul_eq_mul]
-    ring
-  have hsum : ∑ w ∈ N, 2 * ψ w ≤ 2 * Real.pi := by
-    rw [← Finset.sum_congr rfl hIf, ← intervalIntegral.integral_finsetSum fun w _ ↦ hfi w]
-    refine (intervalIntegral.integral_mono_on (by linarith) hfsi (hci 1)
-      fun x _ ↦ hdisj x).trans_eq ?_
-    rw [intervalIntegral.integral_const, smul_eq_mul]
-    ring
-  have htot : ∑ w ∈ N, ∫ x in (-Real.pi)..Real.pi, k w x ≤
-      2 * Real.pi * (Real.pi / (3 * A) - Real.cos R) := by
-    refine (Finset.sum_le_sum hIk).trans ?_
-    rw [← Finset.sum_mul]
-    exact mul_le_mul_of_nonneg_right hsum (sub_nonneg.2 h.cos_radius_le)
+    (ρ := fun x ↦ Real.arccos (Real.cos R + ∑ w ∈ N, k w x))
+    (Real.continuous_arccos.measurable.comp (measurable_const.add
+      (Finset.measurable_sum _ fun w _ ↦ measurable_cutArea _ _ _)))
+    (fun x ↦ Real.arccos_nonneg _) (fun x ↦ Real.arccos_le_pi _) fun x _ θ hθ ↦
+      mem_cell_of_lt_slice h.radius_mem W N φ t hw hnear'
+        (fun w hwW hwN ↦ not_lt.1 fun hlt ↦ hwN (Finset.mem_filter.2 ⟨hwW, hlt⟩)) x hθ
+  have hlow := le_integral_slices N (Real.neg_one_le_cos R) k
+    (fun w hwN x ↦ cutArea_nonneg h.radius_mem (hnear' w hwN) _ _)
+    (fun w ↦ measurable_cutArea _ _ _) (fun w ↦ intervalIntegrable_cutArea ..)
+  have htot := h.sum_integral_cutArea_le N φ t hw hnear (fun w hwN ↦ hv w (hsub w hwN))
+    (fun w hwN w' hwN' ↦ hW w (hsub w hwN) w' (hsub w' hwN'))
+  simp only [hk] at hslice hlow
   linarith
 
 /-- **The area of a truncated Voronoi cell.** -/
@@ -807,7 +442,6 @@ theorem IsEquilateral.le_surface_cell {δ A R : ℝ} (h : IsEquilateral δ A R) 
     (hW : ∀ w ∈ W, ∀ w' ∈ W, w ≠ w' → δ ≤ geoDist w w') :
     2 * Real.pi * (1 - Real.pi / (3 * A)) ≤
       (surface 2).real {u | geoDist v u < R ∧ ∀ w ∈ W, geoDist v u < geoDist w u} := by
-  classical
   obtain ⟨T, hT⟩ := exists_sphMap_eq v northPole
   have hnorth := h.le_surface_cell_north (W.image (sphMap T)) (by
     intro w hw
@@ -834,7 +468,6 @@ theorem IsEquilateral.card_mul_le {δ A R : ℝ} (h : IsEquilateral δ A R) (V :
     (hV : ∀ v ∈ V, ∀ v' ∈ V, v ≠ v' → δ ≤ geoDist v v') {S : Set (Sph 2)}
     (hVS : ∀ v ∈ V, cap v R ⊆ S) :
     V.card * (2 * Real.pi * (1 - Real.pi / (3 * A))) ≤ (surface 2).real S := by
-  classical
   let cell : Sph 2 → Set (Sph 2) := fun v ↦
     {u | geoDist v u < R ∧ ∀ w ∈ V.erase v, geoDist v u < geoDist w u}
   have hd : Set.PairwiseDisjoint (V : Set (Sph 2)) cell := by
