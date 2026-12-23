@@ -24,14 +24,14 @@ namespace FeketeSphere
 variable {d : ℕ}
 
 /-- Meaning of `D⁻(𝒵) ≥ a`. -/
-theorem le_lowerDensity_iff (hd : 1 ≤ d) (Z : TriangularArray d) {a : ℝ} (ha : 0 ≤ a) :
+theorem le_lowerDensity_iff (Z : TriangularArray d) {a : ℝ} :
     ENNReal.ofReal a ≤ lowerDensity Z ↔ ∀ ε : ℝ, 0 < ε → ∃ α₀ : ℝ, ∀ α : ℝ, α₀ ≤ α →
       ∀ᶠ L : ℕ in atTop, ∀ z : Sph d,
         (a - ε) * dimPoly d L * (normSurface d).real (cap z (α / L)) ≤ Z.count L z (α / L) := by
   sorry
 
 /-- Meaning of `D⁺(𝒵) ≤ a`. -/
-theorem upperDensity_le_iff (hd : 1 ≤ d) (Z : TriangularArray d) {a : ℝ} (ha : 0 ≤ a) :
+theorem upperDensity_le_iff (Z : TriangularArray d) {a : ℝ} (ha : 0 ≤ a) :
     upperDensity Z ≤ ENNReal.ofReal a ↔ ∀ ε : ℝ, 0 < ε → ∃ α₀ : ℝ, ∀ α : ℝ, α₀ ≤ α →
       ∀ᶠ L : ℕ in atTop, ∀ z : Sph d,
         (Z.count L z (α / L) : ℝ) ≤
@@ -42,21 +42,22 @@ theorem lowerDensity_le_upperDensity (Z : TriangularArray d) :
     lowerDensity Z ≤ upperDensity Z := by
   sorry
 
-/-- **Theorem 3.2** (J. Marzo), first part: `D⁻(𝒵) ≥ 1` for a uniformly separated `L^p`-MZ
-array. -/
-theorem theorem3_2_mz (hd : 1 ≤ d) {Z : TriangularArray d} (hs : UniformlySeparated Z)
-    {p : ℝ≥0∞} (hp : 1 ≤ p) (hZ : IsMZ p Z) : 1 ≤ lowerDensity Z := by
+/-- **Theorem 3.2** (J. Marzo), first part: `D⁻(𝒵) ≥ 1` for an `L^p`-MZ array. The paper
+assumes that the array is uniformly separated; this is not necessary. -/
+theorem theorem3_2_mz (hd : 1 ≤ d) {Z : TriangularArray d} {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hZ : IsMZ p Z) : 1 ≤ lowerDensity Z := by
   sorry
 
-/-- **Theorem 3.2** (J. Marzo), second part: `D⁺(𝒵) ≤ 1` for a uniformly separated
-`L^p`-interpolating array. -/
-theorem theorem3_2_interpolating (hd : 1 ≤ d) {Z : TriangularArray d} (hs : UniformlySeparated Z)
-    {p : ℝ≥0∞} (hp : 1 ≤ p) (hZ : IsInterpolating p Z) : upperDensity Z ≤ 1 := by
+/-- **Theorem 3.2** (J. Marzo), second part: `D⁺(𝒵) ≤ 1` for an `L^p`-interpolating
+array. The paper assumes that the array is uniformly separated; this is always true
+(`IsInterpolating.uniformlySeparated`). -/
+theorem theorem3_2_interpolating (hd : 1 ≤ d) {Z : TriangularArray d} {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hZ : IsInterpolating p Z) : upperDensity Z ≤ 1 := by
   sorry
 
 /-- Change of the degrees, lower density: if `m(L)/L → t`, then `D⁻(𝒵 ∘ m) ≥ t^d D⁻(𝒵)`. -/
-theorem le_lowerDensity_comp (hd : 1 ≤ d) {Z : TriangularArray d} {a t : ℝ} (ha : 0 ≤ a)
-    (ht : 0 < t) (h : ENNReal.ofReal a ≤ lowerDensity Z) {m : ℕ → ℕ} (hm : Tendsto m atTop atTop)
+theorem le_lowerDensity_comp (hd : 1 ≤ d) {Z : TriangularArray d} {a t : ℝ} (ht : 0 < t)
+    (h : ENNReal.ofReal a ≤ lowerDensity Z) {m : ℕ → ℕ} (hm : Tendsto m atTop atTop)
     (hmt : Tendsto (fun L : ℕ ↦ (m L : ℝ) / L) atTop (𝓝 t)) :
     ENNReal.ofReal (t ^ d * a) ≤ lowerDensity (Z.comp m hm) := by
   sorry
@@ -70,7 +71,7 @@ theorem upperDensity_comp_le (hd : 1 ≤ d) {Z : TriangularArray d} {a t : ℝ} 
 
 /-- The density of `𝒵` from those of finitely many arrays `𝒵 ∘ m_i` whose degrees cover all large
 integers. -/
-theorem le_lowerDensity_of_comp (hd : 1 ≤ d) {Z : TriangularArray d} {a t : ℝ} (ha : 0 ≤ a)
+theorem le_lowerDensity_of_comp (hd : 1 ≤ d) {Z : TriangularArray d} {a t : ℝ}
     (ht : 0 < t) {ι : Type*} [Finite ι] {m : ι → ℕ → ℕ} (hm : ∀ i, Tendsto (m i) atTop atTop)
     (hmt : ∀ i, Tendsto (fun L : ℕ ↦ (m i L : ℝ) / L) atTop (𝓝 t))
     (hcov : ∀ᶠ N : ℕ in atTop, ∃ i L, m i L = N)

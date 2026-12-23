@@ -47,6 +47,12 @@ theorem exists_isEquilateral {δ : ℝ} (hδ : δ ∈ Ioo 0 (2 * Real.pi / 3)) :
 theorem IsEquilateral.radius_lt {δ A R : ℝ} (h : IsEquilateral δ A R) : R < δ := by
   sorry
 
+/-- The spherical excess `3A - π`, which is the area of the triangle, is at least the area
+`(√3/4) δ²` of the plane equilateral triangle. -/
+theorem IsEquilateral.sq_le {δ A R : ℝ} (h : IsEquilateral δ A R) :
+    √3 / 4 * δ ^ 2 ≤ 3 * A - Real.pi := by
+  sorry
+
 /-- Three points at distance at most `R` from `u`, one of them at distance less than `R`, are not at
 mutual distances at least `δ`. -/
 theorem IsEquilateral.not_three {δ A R : ℝ} (h : IsEquilateral δ A R) {u v w w' : Sph 2}
@@ -55,8 +61,8 @@ theorem IsEquilateral.not_three {δ A R : ℝ} (h : IsEquilateral δ A R) {u v w
   sorry
 
 /-- The area of the part of the cap `B(v, R)` cut by the bisector of `v` and a point at distance
-`2h`, for `δ/2 ≤ h < R`, is at most the fraction `ψ/(A/2)` of the area cut when `h = δ/2`, where
-`ψ`, `cos ψ = tan h / tan R`, is half the angle of the arc that is cut. -/
+`2t`, for `δ/2 ≤ t < R`, is at most the fraction `ψ/(A/2)` of the area cut when `t = δ/2`, where
+`ψ`, `cos ψ = tan t / tan R`, is half the angle of the arc that is cut. -/
 theorem IsEquilateral.integral_segment_le {δ A R : ℝ} (h : IsEquilateral δ A R) {t ψ : ℝ}
     (ht : δ / 2 ≤ t) (htR : t < R) (hψ : ψ ∈ Ioo 0 (Real.pi / 2))
     (hcos : Real.tan R * Real.cos ψ = Real.tan t) :
@@ -75,7 +81,7 @@ theorem IsEquilateral.le_surface_cell {δ A R : ℝ} (h : IsEquilateral δ A R) 
 /-- The cells of `n` points of `𝕊²` at mutual distances at least `δ`, contained in a set `S`
 with a margin `R`: `n · 2π(1 - π/(3A)) ≤ σ(S)`. -/
 theorem IsEquilateral.card_mul_le {δ A R : ℝ} (h : IsEquilateral δ A R) (V : Finset (Sph 2))
-    (hV : ∀ v ∈ V, ∀ v' ∈ V, v ≠ v' → δ ≤ geoDist v v') {S : Set (Sph 2)} (hS : MeasurableSet S)
+    (hV : ∀ v ∈ V, ∀ v' ∈ V, v ≠ v' → δ ≤ geoDist v v') {S : Set (Sph 2)}
     (hVS : ∀ v ∈ V, cap v R ⊆ S) :
     V.card * (2 * Real.pi * (1 - Real.pi / (3 * A))) ≤ (surface 2).real S := by
   sorry

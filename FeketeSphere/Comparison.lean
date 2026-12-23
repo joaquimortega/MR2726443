@@ -53,14 +53,14 @@ theorem exists_hasLocalizedLagrange_of_isFekete (hd : 1 ≤ d) (m : ℕ) {η : �
 
 /-- The values at Fekete points of degree `N` control the supremum norm of `Π_M`, `M + k ≤ N`. -/
 theorem exists_isSupSampling_of_isFekete (hd : 1 ≤ d) (K : ℝ) :
-    ∃ C : ℝ, ∀ N k M : ℕ, (N : ℝ) ≤ K * (k + 1) → k ≤ N → M + k ≤ N →
+    ∃ C : ℝ, ∀ N k M : ℕ, (N : ℝ) ≤ K * (k + 1) → M + k ≤ N →
       ∀ (n : ℕ) (z : Fin n → Sph d), IsFekete N z → IsSupSampling C M z := by
   sorry
 
 /-- The points of the generation `L` of an `L^p`-MZ array control the supremum norm of `Π_M`,
-`M + k ≤ L`, if the array is uniformly separated. -/
+`M + k ≤ L`. -/
 theorem IsMZ.exists_isSupSampling (hd : 1 ≤ d) {Z : TriangularArray d} {p : ℝ≥0∞} (hp : 1 ≤ p)
-    (hZ : IsMZ p Z) (hs : UniformlySeparated Z) {η : ℝ} (hη : 0 < η) :
+    (hZ : IsMZ p Z) {η : ℝ} (hη : 0 < η) :
     ∃ C : ℝ, ∀ L M k : ℕ, η * L ≤ k + 1 → M + k ≤ L → IsSupSampling C M (Z.pt L) := by
   sorry
 
@@ -68,6 +68,11 @@ theorem IsMZ.exists_isSupSampling (hd : 1 ≤ d) {Z : TriangularArray d} {p : �
 theorem IsInterpolating.exists_lagrange (hd : 1 ≤ d) {Z : TriangularArray d} {p : ℝ≥0∞}
     (hp : 1 ≤ p) (hZ : IsInterpolating p Z) : ∃ C : ℝ, ∀ L (j : Fin (Z.card L)),
       ∃ f ∈ polySpace d L, (∀ k, f (Z.pt L k) = if j = k then 1 else 0) ∧ ‖f‖ ≤ C := by
+  sorry
+
+/-- An `L^p`-interpolating array is uniformly separated. -/
+theorem IsInterpolating.uniformlySeparated (hd : 1 ≤ d) {Z : TriangularArray d} {p : ℝ≥0∞}
+    (hp : 1 ≤ p) (hZ : IsInterpolating p Z) : UniformlySeparated Z := by
   sorry
 
 /-- The points of the generation `L` of an `L^p`-interpolating array have localized Lagrange

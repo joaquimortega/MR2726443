@@ -160,7 +160,7 @@ theorem integral_evalSph_angDeriv (i j : Fin (d + 1)) (q : MvPolynomial (Fin (d 
   exact hderiv.unique (hasDerivAt_const _ _)
 
 /-- Complex conjugation of the coefficients is complex conjugation on the sphere. -/
-private theorem evalSph_map_conj (q : MvPolynomial (Fin (d + 1)) ℂ) :
+theorem evalSph_map_conj (q : MvPolynomial (Fin (d + 1)) ℂ) :
     evalSph d (MvPolynomial.map (starRingEnd ℂ) q) = star (evalSph d q) := by
   ext u
   rw [ContinuousMap.star_apply, evalSph_apply, evalSph_apply, MvPolynomial.eval_map,

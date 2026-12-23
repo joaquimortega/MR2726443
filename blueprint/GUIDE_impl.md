@@ -27,4 +27,6 @@ Practical notes.
 * The `.lean` files are the source of the statements; `blueprint/Mxx_*.md` contains the proofs.
 * Work in pieces: put each hard lemma in its own scratch file importing only what it needs, so that independent pieces are checked separately and quickly.
 * Common library: `.lake/packages/AnalysisToolkit/INDEX.md` (read only). Reviews: `reviews/`.
-* Files `FeketeSphere/Sphere/*` are vendored and complete. If a lemma you need there is `private`, copy it into your file as a private lemma, or make it public (only the word `private` may be removed) and say so.
+* Files `FeketeSphere/Sphere/*` are vendored and complete. Do not edit them. If a lemma you need there is `private`, copy it into your file as a private lemma.
+* Only a small part of Tau Ceti is compiled (`.olean`) in the shared packages, which are read-only: after a `grep` check that `.lake/packages/TauCeti/.lake/build/lib/lean/<path>.olean` exists before you use a file.
+* The referees proved many of the lemmas in Lean while reviewing: read first `reviews/rv*.md` for your module and the files `/data/lean/papers-lean/MR2726443/scratch/rv*_*.lean` (read only); copy whatever is useful.

@@ -38,7 +38,7 @@ def IsTrig (n : ℕ) (f : ℝ → ℂ) : Prop :=
     ∀ t : ℝ, f t = Complex.exp (-(n * t * Complex.I)) * q.eval (Complex.exp (t * Complex.I))
 
 /-- The maximum principle for a polynomial on the unit disc. -/
-private theorem norm_eval_le_of_norm_le_one {q : ℂ[X]} {M : ℝ}
+theorem norm_eval_le_of_norm_le_one {q : ℂ[X]} {M : ℝ}
     (hM : ∀ z : ℂ, ‖z‖ = 1 → ‖q.eval z‖ ≤ M) {z : ℂ} (hz : ‖z‖ ≤ 1) : ‖q.eval z‖ ≤ M := by
   refine Complex.norm_le_of_forall_mem_frontier_norm_le (U := Metric.ball (0 : ℂ) 1)
     Metric.isBounded_ball q.differentiable.diffContOnCl (fun w hw ↦ hM w ?_) ?_
@@ -193,7 +193,7 @@ theorem sin : IsTrig 1 fun t ↦ (Real.sin t : ℂ) := by
     linear_combination (Complex.I * Complex.exp (t * Complex.I) / 2) * h1
 
 /-- The derivative of `t ↦ e^{-int} q(e^{it})`. -/
-private theorem hasDerivAt_exp_mul_eval (n : ℕ) (q : ℂ[X]) (t : ℝ) :
+theorem hasDerivAt_exp_mul_eval (n : ℕ) (q : ℂ[X]) (t : ℝ) :
     HasDerivAt (fun s : ℝ ↦ Complex.exp (-(n * s * Complex.I)) *
         q.eval (Complex.exp (s * Complex.I)))
       (-(n * Complex.I) * (Complex.exp (-(n * t * Complex.I)) *

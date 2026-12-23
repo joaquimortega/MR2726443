@@ -41,6 +41,11 @@ theorem exists_vandermonde_ne_zero (b : Basis (Fin n) ℂ (polySpace d L)) :
     ∃ x, vandermonde b x ≠ 0 := by
   sorry
 
+/-- `Δ` is not zero at Fekete points. -/
+theorem IsFekete.vandermonde_ne_zero {z : Fin n → Sph d} (h : IsFekete L z)
+    (b : Basis (Fin n) ℂ (polySpace d L)) : vandermonde b z ≠ 0 := by
+  sorry
+
 /-- Fekete points exist, for all degrees. -/
 theorem exists_isFekete (d L : ℕ) : ∃ z : Fin (dimPoly d L) → Sph d, IsFekete L z := by
   sorry
@@ -50,7 +55,7 @@ theorem exists_isFeketeArray (hd : 1 ≤ d) : ∃ Z : TriangularArray d, IsFeket
   sorry
 
 /-- The image of a set of Fekete points by an isometry is a set of Fekete points. -/
-theorem IsFekete.sphMap {z : Fin n → Sph d} (h : IsFekete L z)
+theorem IsFekete.comp_sphMap {z : Fin n → Sph d} (h : IsFekete L z)
     (T : EuclideanSpace ℝ (Fin (d + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (d + 1))) :
     IsFekete L fun j ↦ sphMap T (z j) := by
   sorry

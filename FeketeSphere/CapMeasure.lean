@@ -114,4 +114,8 @@ theorem exists_card_mem_cap_le {n : ℕ} (w : Fin n → Sph d) (u : Sph d) (r : 
       (Nat.card {j // sphMap T (w j) ∈ cap u r} : ℝ) ≤ n * (normSurface d).real (cap u r) := by
   sorry
 
+/-- The geodesic distance is continuous in both variables. -/
+theorem continuous_geoDist_prod : Continuous fun x : Sph d × Sph d ↦ geoDist x.1 x.2 := by
+  sorry
+
 end FeketeSphere

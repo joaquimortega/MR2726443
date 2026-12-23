@@ -51,6 +51,11 @@ theorem mul_fejesTothBound_le {L : ℕ} (hL : 1 ≤ L) :
     L * fejesTothBound ((L + 1) ^ 2) ≤ kappa := by
   sorry
 
+/-- The sequence `L arccos ((cot² ω_L - 1)/2)` is increasing (the arrow `↗` of p. 520). -/
+theorem mul_fejesTothBound_le_succ {L : ℕ} (hL : 1 ≤ L) :
+    L * fejesTothBound ((L + 1) ^ 2) ≤ ((L + 1 : ℕ) : ℝ) * fejesTothBound ((L + 2) ^ 2) := by
+  sorry
+
 /-- `L arccos ((cot² ω_L - 1)/2) → κ`. -/
 theorem tendsto_mul_fejesTothBound :
     Tendsto (fun L : ℕ ↦ L * fejesTothBound ((L + 1) ^ 2)) atTop (𝓝 kappa) := by

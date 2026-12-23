@@ -98,7 +98,8 @@ def TriangularArray.perturb (Z : TriangularArray d) (t : ℝ) (ht : 0 < t) : Tri
   Z.comp (fun L ↦ ⌊t * L⌋₊)
     (tendsto_nat_floor_atTop.comp (tendsto_natCast_atTop_atTop.const_mul_atTop ht))
 
-/-- **Definition 1.1.** `𝒵` is an `L^p`-Marcinkiewicz–Zygmund array, `1 ≤ p ≤ ∞`. -/
+/-- **Definition 1.1.** `𝒵` is an `L^p`-Marcinkiewicz–Zygmund array. The paper has `1 ≤ p ≤ ∞`; here
+this is a hypothesis of the theorems. -/
 def IsMZ (p : ℝ≥0∞) (Z : TriangularArray d) : Prop :=
   (∀ L, dimPoly d L ≤ Z.card L) ∧ ∃ C : ℝ, 0 < C ∧ ∀ L, ∀ Q ∈ polySpace d L,
     if p = ∞ then ‖Q‖ ≤ C * ⨆ j, ‖Q (Z.pt L j)‖
@@ -108,7 +109,9 @@ def IsMZ (p : ℝ≥0∞) (Z : TriangularArray d) : Prop :=
         ∫ u, ‖Q u‖ ^ p.toReal ∂(surface d) ≤
           C / dimPoly d L * ∑ j, ‖Q (Z.pt L j)‖ ^ p.toReal
 
-/-- **Definition 1.2.** `𝒵` is `L^p`-interpolating, `1 ≤ p ≤ ∞`. -/
+/-- **Definition 1.2.** `𝒵` is `L^p`-interpolating. The paper has `1 ≤ p ≤ ∞`; here this is a
+hypothesis of the theorems. The case `p = ∞`, with bounded values and bounded polynomials, is not
+defined in the paper, although it is used there. -/
 def IsInterpolating (p : ℝ≥0∞) (Z : TriangularArray d) : Prop :=
   (∀ L, Z.card L ≤ dimPoly d L) ∧ ∀ c : (L : ℕ) → Fin (Z.card L) → ℂ,
     (∃ B : ℝ, ∀ L, if p = ∞ then ∀ j, ‖c L j‖ ≤ B
@@ -123,7 +126,8 @@ def IsInterpolating (p : ℝ≥0∞) (Z : TriangularArray d) : Prop :=
 def UniformlySeparated (Z : TriangularArray d) : Prop :=
   ∃ ε : ℝ, 0 < ε ∧ ∀ L, ∀ j k, j ≠ k → ε / (L + 1) ≤ geoDist (Z.pt L j) (Z.pt L k)
 
-/-- The number `#(𝒵(L) ∩ B(z, R))` of points of the generation `L` in a cap. -/
+/-- The number `#(𝒵(L) ∩ B(z, R))` of points of the generation `L` in a cap, counted with
+multiplicity. -/
 def TriangularArray.count (Z : TriangularArray d) (L : ℕ) (z : Sph d) (R : ℝ) : ℕ :=
   Nat.card {j // Z.pt L j ∈ cap z R}
 

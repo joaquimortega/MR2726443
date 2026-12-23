@@ -1,8 +1,8 @@
 # M02 Isometries and caps
 `σ(𝕊^d)` is finite and not zero (`surface_ne_zero`), so `σ̃` is a probability measure and `σ̃(s) = σ(s)/σ(𝕊^d)`.
-- **`sphMap`**: `inner` is preserved by `T`. `measurePreserving_sphMap`: this is the private lemma `measurePreserving_sphereMap` of `Sphere/Surface.lean`; make it public there and use it. `exists_mem_polySpace_sphMap`: if `Q = evalSph q`,
-  then `Q∘T = evalSph (q∘T)`, `q∘T = aeval (fun i ↦ ∑_j T_{ij} X_j) q`, whose total degree is at most that of `q` (sum over monomials: `MvPolynomial.aeval_eq…`, `totalDegree_finsetProd_le`, each linear form has degree ≤ 1; compare the proof of `exists_zonal_mem_polySpace` in `Sphere/Peak.lean`).
-- **`exists_sphMap_eq`**: the reflection in the bisector of `u` and `v` (`EuclideanGeometry.reflection`/`reflection_sub`: `reflection (ℝ ∙ (v - w))ᗮ v = w` if `‖v‖ = ‖w‖`); this is used in the private `surface_ball_eq`.
+- **`sphMap`**: `inner` is preserved by `T`. `measurePreserving_sphMap`: this is `measurePreserving_sphereMap` of `Sphere/Surface.lean`. `exists_mem_polySpace_sphMap`: if `Q = evalSph q`,
+  then `Q∘T = evalSph (q∘T)`, `q∘T = aeval (fun i ↦ ∑_j T_{ij} X_j) q`, whose total degree is at most that of `q` (`MvPolynomial.totalDegree_aeval_le`, `TauCeti.Algebra.MvPolynomial.Degrees`, with `D = 1`; compare the proof of `exists_zonal_mem_polySpace` in `Sphere/Peak.lean`).
+- **`exists_sphMap_eq`**: the reflection in the bisector of `u` and `v` (`Submodule.reflection_sub`: `(ℝ ∙ (v - w))ᗮ.reflection v = w` if `‖v‖ = ‖w‖`); this is used in the private `surface_ball_eq`.
 - **Caps**: `cap (T u) r = T(cap u r)`, so the measure does not depend on the centre. Positive: `surface_cap_ne_zero`. `cap u r = univ` for `r > π`: `geoDist_le_pi`. Bounds `≃ r^d`: `ball u (r/2) ⊆ cap u r ⊆ ball u r`
   (`ball_half_subset_cap`, `cap_subset_ball`) and `exists_surface_ball_bounds` (radii ≤ 2; for `2 < r ≤ 4`, `cap u r` contains `cap u 2` and has measure at most 1, and `r^d` is between `2^d` and `4^d`).
 - **`exists_normSurface_cap_le_mul`**: `exists_surface_cap_diff_le` with `η₁ = η/(1+η)`: `σ(B_r) ≤ σ(B_{(1-t)r}) + η₁σ(B_r)`, so `σ(B_r) ≤ (1+η)σ(B_{(1-t)r}) ≤ (1+η)σ(B_{r'})`.

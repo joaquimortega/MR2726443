@@ -34,7 +34,7 @@ namespace FeketeSphere
 variable {d : ℕ}
 
 /-- The action of a linear isometry of `ℝ^{d+1}` on the sphere preserves the surface measure. -/
-private theorem measurePreserving_sphereMap
+theorem measurePreserving_sphereMap
     (T : EuclideanSpace ℝ (Fin (d + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (d + 1)))
     (f : Sph d → Sph d) (hf : ∀ x : Sph d, (f x : EuclideanSpace ℝ (Fin (d + 1))) = T x) :
     MeasurePreserving f (surface d) (surface d) := by

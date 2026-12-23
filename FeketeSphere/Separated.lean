@@ -30,6 +30,11 @@ variable {d : ℕ}
 def IsSepAt (δ : ℝ) (L : ℕ) {n : ℕ} (z : Fin n → Sph d) : Prop :=
   ∀ j k, j ≠ k → δ / (L + 1) ≤ geoDist (z j) (z k)
 
+/-- Change of the degree in the separation. -/
+theorem IsSepAt.mono_degree {n L N : ℕ} {δ δ' : ℝ} {z : Fin n → Sph d}
+    (h : δ' * (N + 1) ≤ δ * (L + 1)) (hz : IsSepAt δ N z) : IsSepAt δ' L z := by
+  sorry
+
 /-- Sums over separated points of a kernel that decays: the exponent depends only on `d`, the
 constant only on `d` and `δ`. -/
 theorem exists_sum_kernel_le (hd : 1 ≤ d) : ∃ m₀ : ℕ, ∀ δ : ℝ, 0 < δ → ∃ A : ℝ, 0 < A ∧

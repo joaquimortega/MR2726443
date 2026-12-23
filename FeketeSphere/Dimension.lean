@@ -32,9 +32,13 @@ theorem dimPoly_pos (d L : ℕ) : 0 < dimPoly d L := by
 theorem dimPoly_mono (d : ℕ) : Monotone (dimPoly d) := by
   sorry
 
+/-- `π_0 = 1`. -/
+theorem dimPoly_zero (d : ℕ) : dimPoly d 0 = 1 := by
+  sorry
+
 /-- The restrictions to the sphere of the harmonic polynomials of degree `ℓ` form a space of the
 same dimension. -/
-theorem finrank_harmonicSpace (hd : 1 ≤ d) (l : ℕ) : finrank ℂ (harmonicSpace d l) =
+theorem finrank_harmonicSpace (d l : ℕ) : finrank ℂ (harmonicSpace d l) =
     finrank ℂ (MvPolynomial.harmonicSubmodule (Fin (d + 1)) ℂ l) := by
   sorry
 

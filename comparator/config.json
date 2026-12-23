@@ -29,7 +29,9 @@
     "FeketeSphere.mul_fejesTothBound_le",
     "FeketeSphere.tendsto_mul_fejesTothBound",
     "FeketeSphere.IsFekete.exists_geoDist_le",
-    "FeketeSphere.IsFeketeArray.exists_geoDist_le"
+    "FeketeSphere.IsFeketeArray.exists_geoDist_le",
+    "FeketeSphere.mul_fejesTothBound_le_succ",
+    "FeketeSphere.IsInterpolating.uniformlySeparated"
   ],
   "permitted_axioms": [
     "propext",
