@@ -248,9 +248,17 @@ theorem IsFeketeArray.tendsto_empirical_cap (hd : 1 ≤ d) {Z : TriangularArray 
   refine Metric.nhds_basis_closedBall.tendsto_right_iff.2 fun ε hε ↦ ?_
   obtain ⟨ρ, hρ, hann⟩ :=
     (hZ.uniformlySeparated hd).exists_empirical_annulus_le hd hr (half_pos hε)
-  obtain ⟨α, hα, hcount⟩ := hZ.exists_count_bounds hd (half_pos hε)
+  -- the two density inequalities of the paper, from Theorems 2.1, 2.3 and 3.2
+  obtain ⟨hlower, hupper⟩ := hZ.density_eq_one hd
+  obtain ⟨α₁, h₁⟩ := (le_lowerDensity_iff Z (a := 1)).1 (by simp [hlower]) (ε / 2) (half_pos hε)
+  obtain ⟨α₂, h₂⟩ :=
+    (upperDensity_le_iff Z zero_le_one).1 (by simp [hupper]) (ε / 2) (half_pos hε)
+  obtain ⟨α, hα₁, hα₂, hα⟩ : ∃ α, α₁ ≤ α ∧ α₂ ≤ α ∧ 0 < α :=
+    ⟨max (max α₁ α₂) 1, (le_max_left _ _).trans (le_max_left _ _),
+      (le_max_right _ _).trans (le_max_left _ _), one_pos.trans_le (le_max_right _ _)⟩
   filter_upwards [hann, eventually_ge_atTop 1,
-    tendsto_natCast_atTop_atTop.eventually_ge_atTop (α / ρ)] with L hL hL1 hLρ
+    tendsto_natCast_atTop_atTop.eventually_ge_atTop (α / ρ), h₁ α hα₁, h₂ α hα₂]
+    with L hL hL1 hLρ hlo hup
   have hL0 : (0 : ℝ) < L := Nat.cast_pos.2 hL1
   have hαL : 0 < α / L := div_pos hα hL0
   have hαρ : α / L ≤ ρ := by
@@ -258,8 +266,12 @@ theorem IsFeketeArray.tendsto_empirical_cap (hd : 1 ≤ d) {Z : TriangularArray 
     rw [div_le_iff₀ hL0]
     linarith
   have := hZ.isProbabilityMeasure_empirical L
-  have hb := fun v ↦ hcount α le_rfl L hL1 v
-  simp only [← empirical_real_cap] at hb
+  have hπ : (0 : ℝ) < dimPoly d L := Nat.cast_pos.2 (dimPoly_pos d L)
+  have hb : ∀ v, (1 - ε / 2) * (normSurface d).real (cap v (α / L)) ≤
+      (Z.empirical L).real (cap v (α / L)) ∧ (Z.empirical L).real (cap v (α / L)) ≤
+        (1 + ε / 2) * (normSurface d).real (cap v (α / L)) := fun v ↦ by
+    rw [empirical_real_cap, le_div_iff₀ hπ, div_le_iff₀ hπ]
+    exact ⟨by linarith [hlo v], by linarith [hup v]⟩
   have hlow := mul_cap_le_of_forall_cap (Z.empirical L) hαL (fun v ↦ (hb v).1) z r
   have hupp := cap_le_mul_of_forall_cap (Z.empirical L) hαL (fun v ↦ (hb v).2) z (r - α / L)
   rw [sub_add_cancel] at hupp

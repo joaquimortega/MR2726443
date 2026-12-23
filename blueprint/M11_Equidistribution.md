@@ -13,7 +13,7 @@
 
 ## Implementation notes
 - Step 2 is Fubini on `𝕊^d × 𝕊^d` for an open set, without the group `SO(d+1)`.
-- Step 4 uses `IsFeketeArray.exists_count_bounds` directly (with `ε/2`), instead of `density_eq_one` and M10.1; the total error is `ε`.
+- Step 4 takes `ε/2` in the density inequalities; the total error is `ε`. SIMPLIFICATION: `IsFeketeArray.exists_count_bounds` can replace `density_eq_one`; then Theorem 3.3 does not use Theorems 2.1, 2.3 and 3.2.
 - SIMPLIFICATION (not formalized): step 3 also follows from the argument of `cap_le_mul_of_forall_cap`, extended to general sets, and `μ_L(B(v,h)) ≤ 1/π_L`. The packing of disjoint caps of the written proof is what is formalized.
 - NOTEBOOK (p. 520): `μ_L(B(z,r+α/L) ∖ B(z,r-α/L)) → 0` needs, besides the uniform separation, that the measure of the annulus tends to `0` (continuity of the measure of a cap in its radius).
 - NOTEBOOK (p. 520): "for any large `z` and `L`" means "for any `z` and large `L`".
