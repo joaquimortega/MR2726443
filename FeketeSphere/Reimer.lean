@@ -7,13 +7,14 @@ module
 
 public import FeketeSphere.Fekete
 public import FeketeSphere.Separated
+public import AnalysisToolkit.CirclePolynomials.Basic
 
 /-!
 # Separation of Fekete points (M05)
 
 Reimer's bound `π / (2L) ≤ d(z_i, z_j)` for two different points of a set of Fekete points of
-degree `L ≥ 1`, quoted by J. Marzo and J. Ortega-Cerdà, *Equidistribution of the Fekete points on
-the sphere* (p. 516).
+degree `L ≥ 1`, quoted by J. Marzo and J. Ortega-Cerdà, *Equidistribution of Fekete points on the
+sphere* (p. 516).
 
 It follows from the inequality of Bernstein and Szegő `f'² + L² f² ≤ L² M²` for real trigonometric
 polynomials `f` of degree `L` with `|f| ≤ M` (M. Riesz), applied to the Lagrange polynomial `ℓ_i`
@@ -23,7 +24,7 @@ along the great circle through `z_i` and `z_j`. The inequality is deduced from
 
 @[expose] public noncomputable section
 
-open MeasureTheory Metric Set Filter
+open Set Filter
 open scoped Polynomial Topology
 
 namespace FeketeSphere
@@ -265,12 +266,9 @@ private theorem isTrig_re {F : ℝ → ℂ} (hF : IsTrig L F) : IsTrig L fun t �
         rw [hz, ← Complex.exp_conj, ← Complex.exp_neg]; simp
       have h2 : ((q.map (starRingEnd ℂ)).reflect (2 * L)).eval z =
           (q.map (starRingEnd ℂ)).eval z⁻¹ * z ^ (2 * L) := by
-        let _ := invertibleOfNonzero (inv_ne_zero hz0)
-        have := Polynomial.eval₂_reflect_mul_pow (RingHom.id ℂ) z⁻¹ (2 * L)
-          (q.map (starRingEnd ℂ)) ((Polynomial.natDegree_map_le).trans hq)
-        rw [invOf_eq_inv, inv_inv] at this
-        rw [Polynomial.eval, Polynomial.eval, ← this, mul_assoc, ← mul_pow, inv_mul_cancel₀ hz0,
-          one_pow, mul_one]
+        rw [AnalysisToolkit.eval_eq_eval_reflect_mul_pow
+          ((Polynomial.natDegree_map_le).trans hq) (inv_ne_zero hz0), inv_inv, mul_assoc,
+          ← mul_pow, inv_mul_cancel₀ hz0, one_pow, mul_one]
       change starRingEnd ℂ (F t) = _
       rw [h t, map_mul, ← Complex.exp_conj, h2, ← hzc, Polynomial.eval_map_apply]
       rw [mul_comm (starRingEnd ℂ _) (z ^ (2 * L)), ← mul_assoc, hz, ← Complex.exp_natCast_mul,

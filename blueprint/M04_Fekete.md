@@ -17,4 +17,4 @@
 * SIMPLIFICATION: in `IsFekete.comp_sphMap` no transported basis is built, and it is not needed
   that the constant `a` in `Δ(T x) = a Δ(x)` is different from `0`.
 * In `exists_vandermonde_ne_zero` the points are found among the vectors `(b_i(u))_i` of `ℂⁿ`,
-  which span `ℂⁿ`.
+  which span `ℂⁿ`. The other statements use this theorem directly.

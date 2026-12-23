@@ -15,7 +15,7 @@ Fekete points of degree `L` exist and they are `π_L` in number. The property do
 the basis of `Π_L` and it is invariant under isometries. The Lagrange polynomials `ℓ_i` of a set of
 Fekete points belong to `Π_L`, interpolate, and satisfy `|ℓ_i| ≤ 1`; hence the Lagrange
 interpolation operator has norm at most `π_L` (p. 516 of J. Marzo and J. Ortega-Cerdà,
-*Equidistribution of the Fekete points on the sphere*).
+*Equidistribution of Fekete points on the sphere*).
 
 The determinant of the values of any `n` elements of `Π_L` is a constant multiple of the
 Vandermonde determinant `Δ` of a basis; this gives both the change of basis and the invariance by

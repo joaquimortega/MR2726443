@@ -12,7 +12,7 @@ public import TauCeti.Analysis.MvPolynomial.Sphere
 # The dimension of `Π_L` (M01)
 
 `Π_L` is finite dimensional, and `π_L = dim Π_L` is `(d + 2L)/d · C(d + L - 1, L) ≃ L^d`
-(p. 513 of J. Marzo and J. Ortega-Cerdà, *Equidistribution of the Fekete points on the sphere*).
+(p. 513 of J. Marzo and J. Ortega-Cerdà, *Equidistribution of Fekete points on the sphere*).
 
 The proof writes `Π_L` as the orthogonal sum of the spaces of spherical harmonics of degree at most
 `L`, whose dimensions are known in Tau Ceti. From the formula we obtain two-sided bounds by
@@ -21,7 +21,7 @@ The proof writes `Π_L` as the orthogonal sum of the spaces of spherical harmoni
 
 @[expose] public noncomputable section
 
-open MeasureTheory Metric Set Filter Module
+open MeasureTheory Set Filter Module
 open scoped Topology
 
 namespace FeketeSphere
@@ -162,7 +162,7 @@ theorem dimPoly_eq (hd : 1 ≤ d) (L : ℕ) :
     (dimPoly d L : ℝ) = (d + 2 * L) / d * ((d + L - 1).choose L : ℝ) := by
   have h := MvPolynomial.finrank_harmonicSubmodule_succ (K := ℂ) (m := d + 1) (by omega) L
   have h2 := MvPolynomial.finrank_harmonicSubmodule_mul (σ := Fin (d + 1 + 1)) (K := ℂ)
-    (by simp; omega) L
+    (by rw [Fintype.card_fin]; omega) L
   rw [h] at h2
   have h3 : dimPoly d L = ∑ k ∈ Finset.range (L + 1),
       finrank ℂ (MvPolynomial.harmonicSubmodule (Fin (d + 1)) ℂ k) := by

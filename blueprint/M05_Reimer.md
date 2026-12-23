@@ -16,7 +16,5 @@
 
 * The inequality for algebraic polynomials is proved with `β = αM`, `‖β‖ > M`, and `M + ε`,
   `ε → 0`, so the case `M = 0` is not separate and no continuity in `α` at `|α| = 1` is used.
-* The maximum principle and the derivative of `e^{-iLt} q(e^{it})` are
-  `norm_eval_le_of_norm_le_one` and `hasDerivAt_exp_mul_eval` of `Sphere/TrigPoly.lean`.
-* `Re f` is shown to be a trigonometric polynomial by the reflected polynomial (private lemma
-  `isTrig_re`).
+* Step 1 is split into the lemmas `re_mul_derivative_div_le` (`Re (zP'/P) ≤ N/2`) and
+  `norm_eval_derivative_le_norm_sub` (`|q'(z)| ≤ |X - Nβ|`), both private.

@@ -19,8 +19,8 @@ uniformly in the sense that it changes by a factor close to `1` when `r` does
 `exists_card_mem_cap_le` give, for a finite set of `n` points, an isometry after which a given cap
 of radius `r` has at least (at most) `n σ̃(B(r))` of them.
 
-These are the facts on caps used in J. Marzo and J. Ortega-Cerdà, *Equidistribution of the Fekete
-points on the sphere*.
+These are the facts on caps used in J. Marzo and J. Ortega-Cerdà, *Equidistribution of Fekete points
+on the sphere*.
 -/
 
 @[expose] public noncomputable section

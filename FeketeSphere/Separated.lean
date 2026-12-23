@@ -15,7 +15,7 @@ public import FeketeSphere.CapMeasure
 Sums over separated points of a kernel that decays, the bound of `|Q(u)|^p`, `Q ∈ Π_L`, by an
 average of `|Q|^p` with a decaying weight, Nikolskii's inequality, and the Plancherel–Pólya
 inequality for separated points. The last one is quoted by J. Marzo and J. Ortega-Cerdà,
-*Equidistribution of the Fekete points on the sphere*, from J. Marzo, J. Funct. Anal. 250 (2007),
+*Equidistribution of Fekete points on the sphere*, from J. Marzo, J. Funct. Anal. 250 (2007),
 Corollary 4.6.
 
 For the sums, the balls of radius comparable to `1/L` around the points are disjoint and the
