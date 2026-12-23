@@ -19,7 +19,6 @@ number of points of two sets in concentric caps (`exists_card_le`): if `w` has L
 `Π_M`, then `#(w ∩ B(u, r)) ≤ #(z ∩ B(u, r + s/L))` with `s` uniform. One of the two sets is a set
 of Fekete points, which has both properties up to a small change of the degree, moved by an
 isometry.
-Fekete points, which has both properties up to a small change of the degree, moved by an isometry.
 -/
 
 @[expose] public noncomputable section
