@@ -13,3 +13,10 @@
    `1-π/(3A) = E/(π+E) ≥ q/(π+q)`, `q=(√3/4)δ²`. By the lower density (`density_eq_one`, `le_lowerDensity_iff`) with `ε₁`: `#V ≥ (1-ε₁)(L+1)²σ̃(B(z,α/L)) = (1-ε₁)(L+1)²(1-cos(α/L))/2`. So `(1-ε₁)L²(1-cos(α/L))q ≤ 2(π+q)(1-cos(α/L+δ))`. Multiply by `L²` and let `L→∞` with `α` fixed: `1-cos x ~ x²/2`, `L²q=(√3/4)(κ+ε)²`:
    `(1-ε₁)α²(√3/4)(κ+ε)² ≤ 2π(α+κ+ε)²`. As `(√3/4)κ² = 2π`, this is `(1-ε₁)(1+ε/κ)² ≤ (1+(κ+ε)/α)²`, false for `ε₁` small and then `α` large (`α ≥ α₀(ε₁)`). So for this `α` there is `L₁` such that for `L ≥ L₁` every cap of radius `α/L` contains two such points.
    *All `L ≥ 1`.* Let `α' = max(α, 4L₁)`: for `L≥L₁` the cap of radius `α'/L` contains the one of radius `α/L`; for `1≤L<L₁` it is the whole sphere and 6 applies.
+
+## Implementation notes
+- `fejesToth`, `n = 3`, and `n ≥ 4` follow 2. The bound is stated through `cos δ_n = 1/(2 sin² ω_n) - 1` (`cot_formula`).
+- 4, monotonicity: the integral form of L'Hôpital's rule is replaced by its differential form. With `φ(x) = 6 arcsin(1/(2 cos x)) - π` (`x = δ/2`) and `0 < a ≤ b < π/3`, `c = b/a`, the function `t ↦ φ(ct) - c²φ(t)` vanishes at `0` and increases
+  on `[0, a]`, since `tan(ct) ≥ c tan t` and the denominator `(4cos² x - 1)^{1/2}` decreases. Hence `φ(b)/b² ≥ φ(a)/a²` (`sq_mul_excess_le`).
+- 5: the two limits are combined as `L²(1 - cos δ_L) → κ²/2` (slope of `ω ↦ 2 - 1/(2 sin² ω)` at `π/6`, value `4√3`, and `L²(ω - π/6) → π/3`), and `1 - cos δ = sinc(δ/2)² δ²/2`. `δ_L → 0` follows from `δ_L ≤ κ/L`, not from continuity.
+- 7: in the lower bound for `#V`, `(L+1)² ≥ L²` is used before the passage to the limit.
