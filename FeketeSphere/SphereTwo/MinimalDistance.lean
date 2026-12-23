@@ -6,14 +6,23 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FeketeSphere.SphereTwo.Cell
-public import FeketeSphere.Equidistribution
+public import FeketeSphere.Densities
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 
 /-!
 # The minimal distance of Fekete points in `𝕊²` (M14)
 
-The bound of L. Fejes Tóth for the minimal distance of `n` points of `𝕊²`, the constant
-`κ = 4 (π/√12)^{1/2} = 3.80925…`, and the two estimates of p. 520–521 of the paper for Fekete
-points: `min d(z_i, z_j) ≤ κ/L`, and `≤ (κ + ε)/L` in every cap of radius `α/L`, `α = α(ε)`.
+The bound of L. Fejes Tóth for the minimal distance of `n` points of `𝕊²` (`fejesToth`), the
+constant `κ = 4 (π/√12)^{1/2} = 3.80925…`, the monotonicity and the limit of `L δ_{(L+1)²}`
+(`mul_fejesTothBound_le_succ`, `tendsto_mul_fejesTothBound`), and the two estimates for Fekete
+points: `min d(z_i, z_j) ≤ κ/L` (`IsFekete.exists_geoDist_le`), and `≤ (κ + ε)/L` in every cap of
+radius `α/L`, `α = α(ε)` (`IsFeketeArray.exists_geoDist_le`).
+
+Fejes Tóth's bound and the local estimate follow from the area of the Voronoi cells
+(`IsEquilateral.card_mul_le`); the local estimate uses also the density of Fekete arrays.
+
+Reference: J. Marzo, J. Ortega-Cerdà, *Equidistribution of Fekete points on the sphere*,
+Constr. Approx. 32 (2010), 513–521 (pp. 520–521).
 -/
 
 @[expose] public noncomputable section
@@ -132,10 +141,6 @@ private lemma cos_half_bound {n : ℕ} (hn : 3 ≤ n) :
       (1 / (2 * Real.sin (fejesTothAngle n))) ^ 2 by field_simp; ring,
     Real.sqrt_sq (by positivity)]
 
-private lemma arccos_neg_half : Real.arccos (-(1 / 2)) = 2 * Real.pi / 3 := by
-  have hp := Real.pi_pos
-  rw [← Real.cos_pi_div_three, ← Real.cos_pi_sub, Real.arccos_cos] <;> linarith
-
 private lemma bound_lt {n : ℕ} (hn : 4 ≤ n) : fejesTothBound n < 2 * Real.pi / 3 := by
   have hn3 : 3 ≤ n := by lia
   have hp := Real.pi_pos
@@ -151,7 +156,7 @@ private lemma bound_lt {n : ℕ} (hn : 4 ≤ n) : fejesTothBound n < 2 * Real.pi
     exact Real.sin_lt_sin_of_lt_of_le_pi_div_two (by linarith [hω.1]) le_rfl hlt
   have hs := half_lt_sin_angle hn3
   have h := cot_value_mem hn3
-  rw [← arccos_neg_half, fejesTothBound, cot_formula hn3]
+  rw [← Real.arccos_neg_one_half, fejesTothBound, cot_formula hn3]
   refine Real.arccos_lt_arccos (by norm_num) ?_ h.2.le
   have : 1 / 2 < 1 / (2 * Real.sin (fejesTothAngle n) ^ 2) :=
     one_div_lt_one_div_of_lt (by positivity) (by nlinarith)
@@ -190,18 +195,17 @@ private lemma fejesToth_three (x : Fin 3 → Sph 2) :
     norm_num
   have key : ∃ i j : Fin 3, i ≠ j ∧ -(1 / 2) ≤
       inner ℝ (x i : EuclideanSpace ℝ (Fin 3)) (x j : EuclideanSpace ℝ (Fin 3)) := by
-    by_contra! hc
     have hn : ∀ i, ‖(x i : EuclideanSpace ℝ (Fin 3))‖ = 1 := fun i ↦
       mem_sphere_zero_iff_norm.1 (x i).property
-    have h := sq_nonneg ‖(x 0 : EuclideanSpace ℝ (Fin 3)) + x 1 + x 2‖
-    rw [norm_add_sq_real, norm_add_sq_real, inner_add_left, hn, hn, hn] at h
-    linarith [hc 0 1 (by decide), hc 0 2 (by decide), hc 1 2 (by decide)]
+    rcases neg_half_le_inner_of_norm_eq_one (hn 0) (hn 1) (hn 2) with h | h | h
+    · exact ⟨0, 1, by decide, h⟩
+    · exact ⟨0, 2, by decide, h⟩
+    · exact ⟨1, 2, by decide, h⟩
   obtain ⟨i, j, hij, h⟩ := key
   exact ⟨i, j, hij, hb ▸ Real.arccos_le_arccos h⟩
 
 private lemma fejesToth_four {n : ℕ} (hn : 4 ≤ n) (x : Fin n → Sph 2) :
     ∃ i j, i ≠ j ∧ geoDist (x i) (x j) ≤ fejesTothBound n := by
-  classical
   have hn3 : 3 ≤ n := by lia
   have := Real.pi_pos
   by_contra! hc
@@ -266,6 +270,7 @@ theorem fejesToth {n : ℕ} (hn : 3 ≤ n) (x : Fin n → Sph 2) :
   · exact fejesToth_three x
   · exact fejesToth_four h x
 
+/-- The space of spherical polynomials of degree at most `L` on `𝕊²` has dimension `(L + 1)²`. -/
 theorem dimPoly_two (L : ℕ) : dimPoly 2 L = (L + 1) ^ 2 := by
   have h := dimPoly_eq (d := 2) (by norm_num) L
   rw [show 2 + L - 1 = L + 1 by lia, Nat.choose_succ_self_right] at h
@@ -328,47 +333,9 @@ private lemma mul_tan_le_tan_mul {c t : ℝ} (hc : 1 ≤ c) (ht : 0 ≤ t) (hct 
   simp only [mul_zero, Real.tan_zero, sub_zero] at h
   linarith
 
-/-- The spherical excess `3A - π` as a function of the half side. -/
-private def excess (x : ℝ) : ℝ := 6 * Real.arcsin (1 / (2 * Real.cos x)) - Real.pi
-
-private lemma excess_zero : excess 0 = 0 := by
-  have h : Real.arcsin (1 / 2) = Real.pi / 6 := by
-    have hp := Real.pi_pos
-    rw [← Real.sin_pi_div_six, Real.arcsin_sin (by linarith) (by linarith)]
-  rw [excess, Real.cos_zero, mul_one, h]
-  ring
-
-private lemma half_lt_cos {x : ℝ} (h0 : 0 ≤ x) (h1 : x < Real.pi / 3) : 1 / 2 < Real.cos x := by
-  rw [← Real.cos_pi_div_three]
-  exact Real.cos_lt_cos_of_nonneg_of_le_pi h0 (by linarith [Real.pi_pos]) h1
-
-private lemma hasDerivAt_excess {x : ℝ} (h0 : 0 ≤ x) (h1 : x < Real.pi / 3) :
-    HasDerivAt excess (6 * Real.tan x / √(4 * Real.cos x ^ 2 - 1)) x := by
-  have hc := half_lt_cos h0 h1
-  have : 0 < Real.cos x := by linarith
-  have hy0 : 0 < 1 / (2 * Real.cos x) := by positivity
-  have hy1 : 1 / (2 * Real.cos x) < 1 := by
-    rw [div_lt_one (by positivity)]; linarith
-  have hD : 0 < 4 * Real.cos x ^ 2 - 1 := by nlinarith
-  have hsq : √(1 - (1 / (2 * Real.cos x)) ^ 2) =
-      √(4 * Real.cos x ^ 2 - 1) / (2 * Real.cos x) := by
-    rw [show 1 - (1 / (2 * Real.cos x)) ^ 2 = (4 * Real.cos x ^ 2 - 1) / (2 * Real.cos x) ^ 2 by
-      field_simp; ring, Real.sqrt_div hD.le, Real.sqrt_sq (by positivity)]
-  have h2 : HasDerivAt (fun x ↦ 1 / (2 * Real.cos x))
-      (Real.sin x / (2 * Real.cos x ^ 2)) x := by
-    simp only [one_div]
-    refine (((Real.hasDerivAt_cos x).const_mul 2).inv (by positivity)).congr_deriv ?_
-    field_simp
-  have h3 := (((Real.hasDerivAt_arcsin (by linarith) hy1.ne).comp x h2).const_mul 6).sub_const
-    Real.pi
-  refine h3.congr_deriv ?_
-  have : √(4 * Real.cos x ^ 2 - 1) ≠ 0 := by positivity
-  rw [hsq, Real.tan_eq_sin_div_cos]
-  field_simp
-
-/-- `excess x / x²` increases. -/
-private lemma sq_mul_excess_le {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb : b < Real.pi / 3) :
-    (b / a) ^ 2 * excess a ≤ excess b := by
+/-- `triangleExcess x / x²` increases. -/
+private lemma sq_mul_triangleExcess_le {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb : b < Real.pi / 3) :
+    (b / a) ^ 2 * triangleExcess a ≤ triangleExcess b := by
   have := Real.pi_pos
   set c := b / a
   have hc1 : 1 ≤ c := (one_le_div ha).2 hab
@@ -379,16 +346,17 @@ private lemma sq_mul_excess_le {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb : b 
     refine ⟨le_mul_of_one_le_left ht.1 hc1, lt_of_le_of_lt ?_ hb⟩
     rw [← hca]
     exact mul_le_mul_of_nonneg_left ht.2 hc0
-  have hd : ∀ t ∈ Icc 0 a, HasDerivAt (fun t ↦ excess (c * t) - c ^ 2 * excess t)
+  have hd : ∀ t ∈ Icc 0 a, HasDerivAt (fun t ↦ triangleExcess (c * t) - c ^ 2 * triangleExcess t)
       (6 * Real.tan (c * t) / √(4 * Real.cos (c * t) ^ 2 - 1) * c -
         c ^ 2 * (6 * Real.tan t / √(4 * Real.cos t ^ 2 - 1))) t := by
     intro t ht
     have h1 : HasDerivAt (fun t : ℝ ↦ c * t) c t := by
       simpa using (hasDerivAt_id t).const_mul c
     obtain ⟨h2, h3⟩ := hmem t ht
-    exact ((hasDerivAt_excess (mul_nonneg hc0 ht.1) h3).comp t h1).sub
-      ((hasDerivAt_excess ht.1 (h2.trans_lt h3)).const_mul _)
-  have hmono : MonotoneOn (fun t ↦ excess (c * t) - c ^ 2 * excess t) (Icc 0 a) := by
+    exact ((hasDerivAt_triangleExcess (mul_nonneg hc0 ht.1) h3).comp t h1).sub
+      ((hasDerivAt_triangleExcess ht.1 (h2.trans_lt h3)).const_mul _)
+  have hmono : MonotoneOn (fun t ↦ triangleExcess (c * t) - c ^ 2 * triangleExcess t)
+      (Icc 0 a) := by
     refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 a)
       (fun t ht ↦ (hd t ht).continuousAt.continuousWithinAt)
       (fun t ht ↦ (hd t (interior_subset ht)).hasDerivWithinAt) fun t ht ↦ ?_
@@ -397,7 +365,7 @@ private lemma sq_mul_excess_le {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb : b 
     have htan := mul_tan_le_tan_mul hc1 ht'.1 (by linarith : c * t < Real.pi / 2)
     have htan0 : 0 ≤ Real.tan t :=
       Real.tan_nonneg_of_nonneg_of_le_pi_div_two ht'.1 (by linarith)
-    have hcos := half_lt_cos (mul_nonneg hc0 ht'.1) h3
+    have hcos := one_half_lt_cos (mul_nonneg hc0 ht'.1) h3
     have hcos' : Real.cos (c * t) ≤ Real.cos t :=
       Real.cos_le_cos_of_nonneg_of_le_pi ht'.1 (by linarith) h2
     have hD : 0 < √(4 * Real.cos (c * t) ^ 2 - 1) := Real.sqrt_pos.2 (by nlinarith)
@@ -410,16 +378,16 @@ private lemma sq_mul_excess_le {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb : b 
     rw [sub_nonneg]
     convert this using 1 <;> ring
   have h := hmono (left_mem_Icc.2 ha.le) (right_mem_Icc.2 ha.le) ha.le
-  simp only [mul_zero, excess_zero, hca, sub_zero] at h
+  simp only [mul_zero, triangleExcess_zero, hca, sub_zero] at h
   linarith
 
-private lemma excess_half_bound {n : ℕ} (hn : 3 ≤ n) :
-    excess (fejesTothBound n / 2) = 2 * Real.pi / (n - 2) := by
+private lemma triangleExcess_half_bound {n : ℕ} (hn : 3 ≤ n) :
+    triangleExcess (fejesTothBound n / 2) = 2 * Real.pi / (n - 2) := by
   have hω := angle_mem hn
   have hs : Real.sin (fejesTothAngle n) ≠ 0 := by linarith [half_lt_sin_angle hn]
   have h : 1 / (2 * Real.cos (fejesTothBound n / 2)) = Real.sin (fejesTothAngle n) := by
     rw [cos_half_bound hn]; field_simp
-  rw [excess, h, Real.arcsin_sin (by linarith [hω.1, Real.pi_pos]) hω.2,
+  rw [triangleExcess, h, Real.arcsin_sin (by linarith [hω.1, Real.pi_pos]) hω.2,
     six_mul_angle_sub_pi hn]
 
 private lemma bound_anti {m n : ℕ} (hm : 3 ≤ m) (hmn : m ≤ n) :
@@ -455,8 +423,8 @@ theorem mul_fejesTothBound_le_succ {L : ℕ} (hL : 1 ≤ L) :
   have hb3 : b < Real.pi / 3 := by
     have := bound_lt (four_le_sq hL)
     rw [hb]; linarith
-  have h := sq_mul_excess_le ha0 hab hb3
-  rw [ha, hb, excess_half_bound hn, excess_half_bound hn', ← ha, ← hb] at h
+  have h := sq_mul_triangleExcess_le ha0 hab hb3
+  rw [ha, hb, triangleExcess_half_bound hn, triangleExcess_half_bound hn', ← ha, ← hb] at h
   have h1 : (1 : ℝ) ≤ L := by exact_mod_cast hL
   have hu : (((L + 1) ^ 2 : ℕ) : ℝ) - 2 = (L : ℝ) ^ 2 + 2 * L - 1 := by push_cast; ring
   have hv : (((L + 2) ^ 2 : ℕ) : ℝ) - 2 = (L : ℝ) ^ 2 + 4 * L + 2 := by push_cast; ring
@@ -617,6 +585,64 @@ private lemma normSurface_two_real_cap (z : Sph 2) {r : ℝ} (h0 : 0 ≤ r) (h1 
   field_simp
   ring
 
+/-- Packing in a cap: points of `cap z r` at mutual distances at least `δ`. -/
+private lemma card_mul_le_of_subset_cap {δ : ℝ} (hδ : δ ∈ Ioo 0 (2 * Real.pi / 3))
+    (V : Finset (Sph 2)) (hV : ∀ v ∈ V, ∀ v' ∈ V, v ≠ v' → δ ≤ geoDist v v') (z : Sph 2)
+    {r : ℝ} (h0 : 0 ≤ r) (h1 : r + δ ≤ Real.pi) (hVz : ∀ v ∈ V, v ∈ cap z r) :
+    V.card * (√3 / 4 * δ ^ 2) ≤ (1 - Real.cos (r + δ)) * (Real.pi + √3 / 4 * δ ^ 2) := by
+  have hp := Real.pi_pos
+  obtain ⟨A, R, h⟩ := exists_isEquilateral hδ
+  have hsub : ∀ v ∈ V, cap v R ⊆ cap z (r + δ) := by
+    intro v hv u hu
+    have h2 : geoDist z v < r := hVz v hv
+    have h3 : geoDist v u < R := hu
+    have h4 := geoDist_triangle z v u
+    have h5 := h.radius_lt
+    change geoDist z u < r + δ
+    linarith
+  have hcard := h.card_mul_le V hV hsub
+  rw [surface_two_real_cap z (add_nonneg h0 hδ.1.le) h1] at hcard
+  set q := √3 / 4 * δ ^ 2
+  have hq0 : 0 < q := by
+    have := hδ.1
+    positivity
+  have hqE : q ≤ 3 * A - Real.pi := h.sq_le
+  have hA0 : 0 < A := by linarith [h.angle_mem.1]
+  have hfrac : q / (Real.pi + q) ≤ 1 - Real.pi / (3 * A) := by
+    rw [one_sub_div (by positivity), div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith
+  have h2 : (V.card : ℝ) * (1 - Real.pi / (3 * A)) ≤ 1 - Real.cos (r + δ) := by
+    refine le_of_mul_le_mul_right ?_ Real.two_pi_pos
+    linear_combination hcard
+  have h3 := (mul_le_mul_of_nonneg_left hfrac (Nat.cast_nonneg _)).trans h2
+  rwa [mul_div_assoc', div_le_iff₀ (by positivity)] at h3
+
+/-- The choice of the radius: if `k > 2π` there is an arbitrarily large `α` for which the packing
+bound in the cap of radius `α/L` fails for all large `L`. -/
+private lemma exists_radius_eventually_lt {c k s : ℝ} (hk : 2 * Real.pi < k) (hs : 0 ≤ s)
+    (α₀ : ℝ) : ∃ α : ℝ, α₀ ≤ α ∧ 0 < α ∧ ∀ᶠ L : ℕ in atTop,
+      2 * (Real.pi + c * (1 / (L : ℝ)) ^ 2) * ((L : ℝ) ^ 2 * (1 - Real.cos ((α + s) / L))) <
+        k * ((L : ℝ) ^ 2 * (1 - Real.cos (α / L))) := by
+  have hev : ∀ᶠ α : ℝ in atTop, 2 * Real.pi * (1 + s / α) ^ 2 < k := by
+    have h1 : Tendsto (fun α : ℝ ↦ 2 * Real.pi * (1 + s / α) ^ 2) atTop
+        (𝓝 (2 * Real.pi * (1 + 0) ^ 2)) :=
+      (((tendsto_const_nhds.div_atTop tendsto_id).const_add 1).pow 2).const_mul _
+    rw [add_zero, one_pow, mul_one] at h1
+    exact h1.eventually_lt_const hk
+  obtain ⟨α, hαk, hαα₀, hα0⟩ :=
+    (hev.and ((eventually_ge_atTop α₀).and (eventually_gt_atTop 0))).exists
+  refine ⟨α, hαα₀, hα0, ?_⟩
+  have hkβ : 2 * Real.pi * (α + s) ^ 2 < k * α ^ 2 := by
+    have h1 := mul_lt_mul_of_pos_right hαk (pow_pos hα0 2)
+    have h2 : (1 + s / α) * α = α + s := by field_simp
+    rwa [mul_assoc, ← mul_pow, h2] at h1
+  have h1 := ((((tendsto_const_div_atTop_nhds_zero_nat (𝕜 := ℝ) 1).pow 2).const_mul
+    c).const_add Real.pi).const_mul 2 |>.mul (tendsto_sq_mul_one_sub_cos (α + s))
+  have h2 := (tendsto_sq_mul_one_sub_cos α).const_mul k
+  refine h1.eventually_lt h2 ?_
+  rw [zero_pow two_ne_zero, mul_zero, add_zero]
+  linarith
+
 /-- The estimate of p. 521 for large `L`. -/
 private lemma exists_geoDist_le_of_large {Z : TriangularArray 2} (hZ : IsFeketeArray Z) {ε : ℝ}
     (hε : 0 < ε) : ∃ α : ℝ, 0 < α ∧ ∀ᶠ L : ℕ in atTop, ∀ z : Sph 2, ∃ i j, i ≠ j ∧
@@ -643,29 +669,10 @@ private lemma exists_geoDist_le_of_large {Z : TriangularArray 2} (hZ : IsFeketeA
   have hdens : ENNReal.ofReal 1 ≤ lowerDensity Z := by
     rw [(hZ.density_eq_one (by norm_num)).1, ENNReal.ofReal_one]
   obtain ⟨α₀, hα₀⟩ := (le_lowerDensity_iff Z).1 hdens ε₁ hε₁0
-  have hev : ∀ᶠ α : ℝ in atTop, 2 * Real.pi * (1 + s / α) ^ 2 < k := by
-    have h1 : Tendsto (fun α : ℝ ↦ 2 * Real.pi * (1 + s / α) ^ 2) atTop
-        (𝓝 (2 * Real.pi * (1 + 0) ^ 2)) :=
-      (((tendsto_const_nhds.div_atTop tendsto_id).const_add 1).pow 2).const_mul _
-    rw [add_zero, one_pow, mul_one] at h1
-    exact h1.eventually_lt_const hk2
-  obtain ⟨α, hαk, hαα₀, hα0⟩ :=
-    (hev.and ((eventually_ge_atTop α₀).and (eventually_gt_atTop 0))).exists
+  obtain ⟨α, hαα₀, hα0, han⟩ := exists_radius_eventually_lt (c := c) hk2 hs0.le α₀
+  refine ⟨α, hα0, ?_⟩
   set β := α + s with hβ
   have : 0 < β := by linarith
-  have hkβ : 2 * Real.pi * β ^ 2 < k * α ^ 2 := by
-    have h1 := mul_lt_mul_of_pos_right hαk (pow_pos hα0 2)
-    have h2 : (1 + s / α) * α = β := by rw [hβ]; field_simp
-    rwa [mul_assoc, ← mul_pow, h2] at h1
-  have han : ∀ᶠ L : ℕ in atTop, 2 * (Real.pi + c * (1 / (L : ℝ)) ^ 2) *
-      ((L : ℝ) ^ 2 * (1 - Real.cos (β / L))) < k * ((L : ℝ) ^ 2 * (1 - Real.cos (α / L))) := by
-    have h1 := ((((tendsto_const_div_atTop_nhds_zero_nat (𝕜 := ℝ) 1).pow 2).const_mul
-      c).const_add Real.pi).const_mul 2 |>.mul (tendsto_sq_mul_one_sub_cos β)
-    have h2 := (tendsto_sq_mul_one_sub_cos α).const_mul k
-    refine h1.eventually_lt h2 ?_
-    rw [zero_pow two_ne_zero, mul_zero, add_zero]
-    linarith
-  refine ⟨α, hα0, ?_⟩
   filter_upwards [hα₀ α hαα₀, han, eventually_ge_atTop 1,
     (tendsto_const_div_atTop_nhds_zero_nat s).eventually_lt_const
       (by positivity : (0 : ℝ) < 2 * Real.pi / 3),
@@ -675,7 +682,6 @@ private lemma exists_geoDist_le_of_large {Z : TriangularArray 2} (hZ : IsFeketeA
   by_contra hcon
   set δ := s / L with hδ
   have hδ0 : 0 < δ := div_pos hs0 hL0
-  obtain ⟨A, R, h⟩ := exists_isEquilateral ⟨hδ0, hsL⟩
   set J := Finset.univ.filter fun j ↦ Z.pt L j ∈ cap z (α / L)
   have hsep : ∀ i ∈ J, ∀ j ∈ J, i ≠ j → δ < geoDist (Z.pt L i) (Z.pt L j) := by
     intro i hi j hj hij
@@ -690,41 +696,26 @@ private lemma exists_geoDist_le_of_large {Z : TriangularArray 2} (hZ : IsFeketeA
   have hcount : (J.image (Z.pt L)).card = Z.count L z (α / L) := by
     rw [Finset.card_image_of_injOn hinj, TriangularArray.count, Nat.card_eq_fintype_card,
       Fintype.card_subtype]
-  have hcard := h.card_mul_le (J.image (Z.pt L)) (by
-    simp only [Finset.mem_image]
-    rintro v ⟨i, hi, rfl⟩ v' ⟨j, hj, rfl⟩ hvv
-    exact (hsep i hi j hj fun e ↦ hvv (by rw [e])).le) (S := cap z (β / L)) (by
-    simp only [Finset.mem_image]
-    rintro v ⟨i, hi, rfl⟩ u hu
-    have h1 : geoDist z (Z.pt L i) < α / L := (Finset.mem_filter.1 hi).2
-    have h2 : geoDist (Z.pt L i) u < R := hu
-    have h3 := geoDist_triangle z (Z.pt L i) u
-    have h4 := h.radius_lt
-    have h5 : β / L = α / L + δ := by rw [hβ, hδ, add_div]
-    change geoDist z u < β / L
-    linarith)
   have hαL : 0 ≤ α / L := by positivity
   have hαβ : α / L ≤ β / L := div_le_div_of_nonneg_right (by linarith) hL0.le
-  rw [hcount, surface_two_real_cap z (by positivity) hβL] at hcard
+  have hrδ : α / L + δ = β / L := by rw [hβ, hδ, ← add_div]
+  have hpack := card_mul_le_of_subset_cap ⟨hδ0, hsL⟩ (J.image (Z.pt L)) (by
+    simp only [Finset.mem_image]
+    rintro v ⟨i, hi, rfl⟩ v' ⟨j, hj, rfl⟩ hvv
+    exact (hsep i hi j hj fun e ↦ hvv (by rw [e])).le) z hαL (hrδ.trans_le hβL) (by
+    simp only [Finset.mem_image]
+    rintro v ⟨i, hi, rfl⟩
+    exact (Finset.mem_filter.1 hi).2)
+  rw [hcount, hrδ] at hpack
   have hN := hdL z
   rw [normSurface_two_real_cap z hαL (hαβ.trans hβL), dimPoly_two] at hN
   set N : ℝ := (Z.count L z (α / L) : ℝ)
   set q := c * (1 / (L : ℝ)) ^ 2 with hq
   have hq0 : 0 < q := by positivity
   have hcq : c = q * L ^ 2 := by rw [hq]; field_simp
-  have hqE : q ≤ 3 * A - Real.pi := by
-    refine le_trans (le_of_eq ?_) h.sq_le
-    rw [hq, hc, hδ]; ring
-  have hA0 : 0 < A := by linarith [h.angle_mem.1]
-  have hfrac : q / (Real.pi + q) ≤ 1 - Real.pi / (3 * A) := by
-    rw [one_sub_div (by positivity), div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith
   have h1 : N * q ≤ (1 - Real.cos (β / L)) * (Real.pi + q) := by
-    have h2 : N * (1 - Real.pi / (3 * A)) ≤ 1 - Real.cos (β / L) := by
-      refine le_of_mul_le_mul_right ?_ Real.two_pi_pos
-      linear_combination hcard
-    have h3 := (mul_le_mul_of_nonneg_left hfrac (Nat.cast_nonneg _)).trans h2
-    rwa [mul_div_assoc', div_le_iff₀ (by positivity)] at h3
+    have : √3 / 4 * δ ^ 2 = q := by rw [hq, hc, hδ]; ring
+    rwa [this] at hpack
   have hcosα : 0 ≤ 1 - Real.cos (α / L) := by linarith [Real.cos_le_one (α / L)]
   have h4 : (1 - ε₁) * (L : ℝ) ^ 2 * ((1 - Real.cos (α / L)) / 2) ≤ N := by
     refine le_trans ?_ hN
