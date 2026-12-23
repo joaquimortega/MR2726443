@@ -18,7 +18,7 @@ detail needed to formalize them. Numbers of theorems and pages are those of the 
 | M10 | `Densities` | Theorem 3.2, density of Fekete arrays, Corollary 3.4 | M09 |
 | M11 | `Equidistribution` | Theorem 3.3, Blümlinger's theorem | M10 |
 | M12 | `SphereTwo/Coordinates` | spherical coordinates of 𝕊² | M02 |
-| M13 | `SphereTwo/Cell` | area of truncated Voronoi cells | M12 |
+| M13 | `SphereTwo/EquilateralTriangle`, `SphereTwo/Cell` | equilateral triangles, area of truncated Voronoi cells | M12 |
 | M14 | `SphereTwo/MinimalDistance` | Fejes Tóth's bound, κ, the two estimates of p. 520–521 | M11, M13 |
 
 **What is quoted in the paper and proved here**: Plancherel–Pólya, Reimer's separation, Szegő's bound for the Jacobi polynomials, Riesz–Thorin (Tau Ceti), the density theorem of Marzo (with another proof, M09),

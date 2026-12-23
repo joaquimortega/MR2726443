@@ -30,5 +30,6 @@ public import FeketeSphere.Comparison
 public import FeketeSphere.Densities
 public import FeketeSphere.Equidistribution
 public import FeketeSphere.SphereTwo.Coordinates
+public import FeketeSphere.SphereTwo.EquilateralTriangle
 public import FeketeSphere.SphereTwo.Cell
 public import FeketeSphere.SphereTwo.MinimalDistance
