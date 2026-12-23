@@ -124,13 +124,6 @@ private def expSph (z : Sph d) (ι : EuclideanSpace ℝ (Fin d) →ₗᵢ[ℝ] (
     (hι : ∀ w, inner ℝ (z : 𝔼 d) (ι w) = (0 : ℝ)) (w : EuclideanSpace ℝ (Fin d)) : Sph d :=
   ⟨expVec z ι w, by simpa using norm_expVec hι w⟩
 
-private theorem continuous_expSph {z : Sph d} {ι : EuclideanSpace ℝ (Fin d) →ₗᵢ[ℝ] (𝔼 d)}
-    (hι : ∀ w, inner ℝ (z : 𝔼 d) (ι w) = (0 : ℝ)) : Continuous (expSph z ι hι) := by
-  refine Continuous.subtype_mk ?_ _
-  unfold expVec
-  exact ((Real.continuous_cos.comp continuous_norm).smul continuous_const).add
-    ((Real.continuous_sinc.comp continuous_norm).smul ι.continuous)
-
 private theorem geoDist_expSph {z : Sph d} {ι : EuclideanSpace ℝ (Fin d) →ₗᵢ[ℝ] (𝔼 d)}
     (hι : ∀ w, inner ℝ (z : 𝔼 d) (ι w) = (0 : ℝ)) {w : EuclideanSpace ℝ (Fin d)}
     (hw : ‖w‖ ≤ Real.pi) : geoDist z (expSph z ι hι w) = ‖w‖ := by

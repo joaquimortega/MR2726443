@@ -291,8 +291,4 @@ theorem measurePreserving_rot {a b : EuclideanSpace ℝ (Fin (d + 1))} (h : IsON
     ⟨R, norm_rotVec h t⟩
   exact measurePreserving_sphereMap (I.toLinearIsometryEquiv rfl) (rot h t) fun _ ↦ rfl
 
-/-- The surface measure has no atoms. -/
-theorem surface_singleton (hd : 1 ≤ d) (u : Sph d) : surface d {u} = 0 :=
-  Measure.toSphere_singleton volume (by rw [finrank_euclideanSpace_fin]; omega) u
-
 end FeketeSphere

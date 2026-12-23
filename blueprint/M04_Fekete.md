@@ -9,3 +9,12 @@
 5. **Lagrange functions.** Expand the determinant with the column `i` replaced (`Matrix.det_updateCol…`, `Matrix.cramer`): `Δ(z_1,…,u,…,z_n) = ∑_k b_k(u) · cofactor_{k}`, a combination of the `b_k`, so it is in `Π_L`. (`Function.update z i u` gives the
    matrix `updateCol i (fun k ↦ b_k(u))`.) `ℓ_i(z_j) = δ_{ij}`: for `j ≠ i` two columns are equal. Formula: `Q - ∑_jQ(z_j)ℓ_j ∈ Π_L` vanishes at all `z_j`; its coordinates `c` in `b` satisfy `c ᵥ* M = 0`, `det M ≠ 0`, so `c = 0`.
 6. `|ℓ_i| ≤ 1`: the numerator is `|Δ|` at another choice of points, `isFekete_iff`. `|∑_jf(z_j)ℓ_j(u)| ≤ n‖f‖`. For a Fekete set `Δ(z) ≠ 0` by 2 (`IsFekete.vandermonde_ne_zero`).
+
+## Implementation notes
+
+* The determinant of the values of any `n` elements of `Π_L` is a constant multiple of `Δ`. This
+  one fact gives the change of basis and the invariance by isometries.
+* SIMPLIFICATION: in `IsFekete.comp_sphMap` no transported basis is built, and it is not needed
+  that the constant `a` in `Δ(T x) = a Δ(x)` is different from `0`.
+* In `exists_vandermonde_ne_zero` the points are found among the vectors `(b_i(u))_i` of `ℂⁿ`,
+  which span `ℂⁿ`. The other statements use this theorem directly.

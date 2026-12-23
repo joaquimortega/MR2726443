@@ -12,15 +12,15 @@ public import FeketeSphere.CapMeasure
 /-!
 # Separated points and the Plancherel–Pólya inequality (M03)
 
-Sums over separated points, the pointwise bound of `|Q|^p` by an average with a weight that decays,
-and the Plancherel–Pólya inequality for separated points, quoted in the paper from J. Marzo,
-J. Funct. Anal. 250 (2007), Corollary 4.6.
+Sums over separated points of a kernel that decays, the bound of `|Q(u)|^p`, `Q ∈ Π_L`, by an
+average of `|Q|^p` with a decaying weight, Nikolskii's inequality, and the Plancherel–Pólya
+inequality for separated points. The last one is quoted by J. Marzo and J. Ortega-Cerdà,
+*Equidistribution of Fekete points on the sphere*, from J. Marzo, J. Funct. Anal. 250 (2007),
+Corollary 4.6.
 
-## Implementation notes
-
-* SIMPLIFICATION: in `exists_sum_kernel_le` the factors `L^d` are not computed. The doubling
-  property gives `σ(B(u, 1/L)) ≤ C σ(B(z_j, ρ))`, and this common factor is cancelled.
-* SIMPLIFICATION: `exists_norm_rpow_le` is the case `m = 0` of `exists_norm_rpow_le_integral`.
+For the sums, the balls of radius comparable to `1/L` around the points are disjoint and the
+surface measure is doubling. The pointwise bound comes from a polynomial that peaks at `u`, and the
+Plancherel–Pólya inequality is the sum of the pointwise bound over the points.
 -/
 
 @[expose] public noncomputable section
@@ -43,6 +43,62 @@ theorem IsSepAt.mono_degree {n L N : ℕ} {δ δ' : ℝ} {z : Fin n → Sph d}
   refine le_trans ?_ (hz j k hjk)
   rwa [div_le_div_iff₀ (by positivity) (by positivity)]
 
+/-- The balls of radius `min δ 1 / (8L)` around points that are `δ`-separated are disjoint. -/
+private theorem pairwiseDisjoint_ball_of_isSepAt {δ : ℝ} (hδ : 0 < δ) {L n : ℕ} (hL : 1 ≤ L)
+    {z : Fin n → Sph d} (hz : IsSepAt δ L z) (s : Set (Fin n)) :
+    s.PairwiseDisjoint fun j ↦ ball (z j) (min δ 1 / (8 * L)) := by
+  have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast hL
+  intro i _ j _ hij
+  refine ball_disjoint_ball ?_
+  have h1 := (hz i j hij).trans (geoDist_le_two_mul_dist _ _)
+  have h2 : min δ 1 / (2 * L) ≤ δ / (L + 1) :=
+    div_le_div₀ hδ.le (min_le_left _ _) (by positivity) (by linarith)
+  have h3 : min δ 1 / (8 * L) + min δ 1 / (8 * L) = min δ 1 / (2 * L) / 2 := by ring
+  linarith
+
+/-- On a ball of radius `ρ ≤ 1/L` the kernel at its centre `c` is at most `2^m` times the kernel
+at the points of the ball. -/
+private theorem kernel_mul_surface_ball_le {L : ℕ} {ρ : ℝ} (hρ : L * ρ ≤ 1) (m : ℕ)
+    (u c : Sph d) :
+    ENNReal.ofReal (((1 + L * dist u c) ^ m)⁻¹) * surface d (ball c ρ) ≤
+      2 ^ m * ∫⁻ v in ball c ρ, ENNReal.ofReal (((1 + dist v u / (1 / L)) ^ m)⁻¹)
+        ∂(surface d) := by
+  rw [← setLIntegral_const, ← lintegral_const_mul' (2 ^ m : ℝ≥0∞) _ (by simp)]
+  refine setLIntegral_mono' measurableSet_ball fun v hv ↦ ?_
+  have h2m : (2 : ℝ≥0∞) ^ m = ENNReal.ofReal (2 ^ m) := by
+    rw [ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
+  rw [h2m, ← ENNReal.ofReal_mul (by positivity), dist_div_one_div]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hvu : 1 + L * dist v u ≤ 2 * (1 + L * dist u c) := by
+    have h1 := mul_le_mul_of_nonneg_left (dist_triangle v c u) (Nat.cast_nonneg (α := ℝ) L)
+    have h2 := mul_le_mul_of_nonneg_left (mem_ball.1 hv).le (Nat.cast_nonneg (α := ℝ) L)
+    rw [dist_comm c u] at h1
+    have h3 : 0 ≤ L * dist u c := by positivity
+    linarith
+  rw [← div_eq_mul_inv, le_div_iff₀ (by positivity), inv_mul_eq_div,
+    div_le_iff₀ (by positivity), ← mul_pow]
+  exact pow_le_pow_left₀ (by positivity) hvu _
+
+/-- The surface measure of a ball of radius `1/L` is controlled by that of any ball of radius
+`θ/L`, uniformly in `L` and in the centres. -/
+private theorem exists_surface_ball_one_div_le (hd : 1 ≤ d) {θ : ℝ} (hθ : 0 < θ) :
+    ∃ K : ℝ≥0, ∀ L : ℕ, 1 ≤ L → ∀ u c : Sph d,
+      surface d (ball u (1 / L)) ≤ K * surface d (ball c (θ / L)) := by
+  obtain ⟨D, hD⟩ := exists_mDoubling_surface hd
+  obtain ⟨K, hK⟩ := exists_surface_ball_comparable hd
+  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (1 / θ) one_lt_two
+  refine ⟨K * D ^ k, fun L hL u c ↦ ?_⟩
+  obtain ⟨hs, hs2⟩ := one_div_natCast_pos_le hL
+  have h1 : surface d (ball c (1 / L)) ≤ D ^ k * surface d (ball c (θ / L)) := by
+    refine hD.measure_ball_le c k ?_
+    rw [div_lt_iff₀ hθ] at hk
+    rw [mul_div_assoc']
+    gcongr
+  calc surface d (ball u (1 / L))
+      ≤ K * surface d (ball c (1 / L)) := (hK u c _ hs hs2).2
+    _ ≤ K * (D ^ k * surface d (ball c (θ / L))) := by gcongr
+    _ = _ := by rw [ENNReal.coe_mul, ENNReal.coe_pow, mul_assoc]
+
 /-- The bound of the sum of the kernel for `L ≥ 1`: the balls of radius `min δ 1 / (8L)` around the
 points are disjoint, and each of them has a measure comparable to that of `B(u, 1/L)`. -/
 private theorem exists_sum_kernel_le_of_pos (hd : 1 ≤ d) : ∃ m₀ : ℕ, ∀ δ : ℝ, 0 < δ →
@@ -52,91 +108,44 @@ private theorem exists_sum_kernel_le_of_pos (hd : 1 ≤ d) : ∃ m₀ : ℕ, ∀
   obtain ⟨m₀, A, hker⟩ := exists_lintegral_kernel_le (d := d) D
   obtain ⟨K, hK⟩ := exists_surface_ball_comparable hd
   refine ⟨m₀, fun δ hδ ↦ ?_⟩
-  set δ' : ℝ := min δ 1
-  have hδ'0 : 0 < δ' := lt_min hδ one_pos
-  have hδ'1 : δ' ≤ 1 := min_le_right _ _
-  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (8 / δ') one_lt_two
-  set B : ℝ≥0 := K * D ^ k * 2 ^ m₀ * A with hB
+  have hθ : 0 < min δ 1 / 8 := div_pos (lt_min hδ one_pos) (by norm_num)
+  obtain ⟨K', hK'⟩ := exists_surface_ball_one_div_le hd hθ
+  set B : ℝ≥0 := K' * 2 ^ m₀ * A with hB
   refine ⟨B + 1, by positivity, fun L n z hL hz u ↦ ?_⟩
-  have hL0 : (0 : ℝ) < L := by exact_mod_cast hL
-  have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast hL
   obtain ⟨hs, hs2⟩ := one_div_natCast_pos_le hL
-  set ρ : ℝ := δ' / (8 * L) with hρ
-  have hρ0 : 0 < ρ := by positivity
-  have hρ2 : ρ ≤ 2 := by
-    rw [hρ, div_le_iff₀ (by positivity)]
-    linarith
-  have hLρ : L * ρ = δ' / 8 := by
-    rw [hρ]
-    field_simp
-  set a : Fin n → ℝ≥0∞ := fun j ↦ ENNReal.ofReal (((1 + L * dist u (z j)) ^ m₀)⁻¹) with ha
-  set f : Sph d → ℝ≥0∞ := fun v ↦ ENNReal.ofReal (((1 + dist v u / (1 / L)) ^ m₀)⁻¹) with hf
-  have hdisj : Set.PairwiseDisjoint ((Finset.univ : Finset (Fin n)) : Set (Fin n))
-      (fun j ↦ ball (z j) ρ) := by
-    intro i _ j _ hij
-    refine ball_disjoint_ball ?_
-    have h1 := (hz i j hij).trans (geoDist_le_two_mul_dist _ _)
-    have h2 : δ' / (2 * L) ≤ δ / (L + 1) :=
-      div_le_div₀ hδ.le (min_le_left _ _) (by positivity) (by linarith)
-    have h3 : ρ + ρ = δ' / (2 * L) / 2 := by
+  set ρ : ℝ := min δ 1 / (8 * L) with hρ
+  have hLρ : L * ρ ≤ 1 := by
+    have : (L : ℝ) ≠ 0 := by positivity
+    have h : L * ρ = min δ 1 / 8 := by
       rw [hρ]
       field_simp
-      ring
-    linarith
+    linarith [min_le_right δ 1]
+  set a : Fin n → ℝ≥0∞ := fun j ↦ ENNReal.ofReal (((1 + L * dist u (z j)) ^ m₀)⁻¹) with ha
+  set f : Sph d → ℝ≥0∞ := fun v ↦ ENNReal.ofReal (((1 + dist v u / (1 / L)) ^ m₀)⁻¹)
+  have hdisj : Set.PairwiseDisjoint ((Finset.univ : Finset (Fin n)) : Set (Fin n))
+      (fun j ↦ ball (z j) ρ) := pairwiseDisjoint_ball_of_isSepAt hδ hL hz _
   have hterm : ∀ j, a j * surface d (ball (z j) ρ) ≤
-      2 ^ m₀ * ∫⁻ v in ball (z j) ρ, f v ∂(surface d) := by
+      2 ^ m₀ * ∫⁻ v in ball (z j) ρ, f v ∂(surface d) :=
+    fun j ↦ kernel_mul_surface_ball_le hLρ m₀ u (z j)
+  have hsmall : ∀ j, surface d (ball u (1 / L)) ≤ K' * surface d (ball (z j) ρ) := by
     intro j
-    rw [← setLIntegral_const, ← lintegral_const_mul' (2 ^ m₀ : ℝ≥0∞) f (by simp)]
-    refine setLIntegral_mono' measurableSet_ball fun v hv ↦ ?_
-    have h2m : (2 : ℝ≥0∞) ^ m₀ = ENNReal.ofReal (2 ^ m₀) := by
-      rw [ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
-    simp only [ha, hf]
-    rw [h2m, ← ENNReal.ofReal_mul (by positivity), dist_div_one_div]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have hvu : 1 + L * dist v u ≤ 2 * (1 + L * dist u (z j)) := by
-      have h1 := mul_le_mul_of_nonneg_left (dist_triangle v (z j) u) hL0.le
-      have h2 := mul_le_mul_of_nonneg_left (mem_ball.1 hv).le hL0.le
-      rw [hLρ] at h2
-      rw [dist_comm (z j) u] at h1
-      have h3 : 0 ≤ L * dist u (z j) := by positivity
-      linarith
-    rw [← div_eq_mul_inv, le_div_iff₀ (by positivity), inv_mul_eq_div,
-      div_le_iff₀ (by positivity), ← mul_pow]
-    exact pow_le_pow_left₀ (by positivity) hvu _
-  have hsmall : ∀ j, surface d (ball u (1 / L)) ≤
-      (K * D ^ k : ℝ≥0) * surface d (ball (z j) ρ) := by
-    intro j
-    have h1 : surface d (ball (z j) (1 / L)) ≤ D ^ k * surface d (ball (z j) ρ) := by
-      refine hD.measure_ball_le (z j) k ?_
-      have h2 : 1 ≤ 2 ^ k * (δ' / 8) := by
-        rw [div_lt_iff₀ hδ'0] at hk
-        linarith
-      have h3 : 2 ^ k * ρ = 2 ^ k * (δ' / 8) / L := by
-        rw [hρ]
-        field_simp
-      rw [h3]
-      gcongr
-    calc surface d (ball u (1 / L))
-        ≤ K * surface d (ball (z j) (1 / L)) := (hK u (z j) _ hs hs2).2
-      _ ≤ K * (D ^ k * surface d (ball (z j) ρ)) := by gcongr
-      _ = _ := by rw [ENNReal.coe_mul, ENNReal.coe_pow, mul_assoc]
+    rw [hρ, ← div_div]
+    exact hK' L hL u (z j)
   have hsum : (∑ j, a j) * surface d (ball u (1 / L)) ≤ B * surface d (ball u (1 / L)) := by
     calc (∑ j, a j) * surface d (ball u (1 / L))
-        ≤ ∑ j, (K * D ^ k : ℝ≥0) * (2 ^ m₀ * ∫⁻ v in ball (z j) ρ, f v ∂(surface d)) := by
+        ≤ ∑ j, K' * (2 ^ m₀ * ∫⁻ v in ball (z j) ρ, f v ∂(surface d)) := by
           rw [Finset.sum_mul]
           refine Finset.sum_le_sum fun j _ ↦ ?_
           calc a j * surface d (ball u (1 / L))
-              ≤ a j * ((K * D ^ k : ℝ≥0) * surface d (ball (z j) ρ)) := by
+              ≤ a j * (K' * surface d (ball (z j) ρ)) := by
                 gcongr
                 exact hsmall j
-            _ = (K * D ^ k : ℝ≥0) * (a j * surface d (ball (z j) ρ)) := by ring
-            _ ≤ _ := by
-                exact mul_le_mul_right (hterm j) _
-      _ = (K * D ^ k : ℝ≥0) * (2 ^ m₀ * ∫⁻ v in ⋃ j ∈ Finset.univ, ball (z j) ρ, f v
-            ∂(surface d)) := by
+            _ = K' * (a j * surface d (ball (z j) ρ)) := by ring
+            _ ≤ _ := mul_le_mul_right (hterm j) _
+      _ = K' * (2 ^ m₀ * ∫⁻ v in ⋃ j ∈ Finset.univ, ball (z j) ρ, f v ∂(surface d)) := by
           rw [lintegral_biUnion_finset hdisj fun _ _ ↦ measurableSet_ball, Finset.mul_sum,
             Finset.mul_sum]
-      _ ≤ (K * D ^ k : ℝ≥0) * (2 ^ m₀ * (A * surface d (ball u (1 / L)))) := by
+      _ ≤ K' * (2 ^ m₀ * (A * surface d (ball u (1 / L)))) := by
           gcongr
           exact (setLIntegral_le_lintegral _ _).trans
             (hker (surface d) hD m₀ le_rfl u (1 / L) hs)
@@ -165,11 +174,7 @@ theorem exists_sum_kernel_le (hd : 1 ≤ d) : ∃ m₀ : ℕ, ∀ δ : ℝ, 0 < 
   · have h1 : IsSepAt δ 1 z := hz.mono_degree (by push_cast; linarith)
     have h2 : ∀ j, ((3 : ℝ) ^ m₀)⁻¹ ≤ ((1 + ((1 : ℕ) : ℝ) * dist u (z j)) ^ m₀)⁻¹ := by
       intro j
-      have h3 : dist u (z j) ≤ 2 := by
-        rw [Subtype.dist_eq, dist_eq_norm]
-        exact (norm_sub_le _ _).trans_eq (by
-          rw [norm_eq_of_mem_sphere, norm_eq_of_mem_sphere]
-          norm_num)
+      have h3 := dist_le_two u (z j)
       rw [Nat.cast_one, one_mul]
       gcongr
       linarith
@@ -214,7 +219,7 @@ theorem exists_sum_kernel_far_le (hd : 1 ≤ d) : ∃ m₀ : ℕ, ∀ δ : ℝ, 
 private theorem integrable_norm_rpow_mul {p : ℝ} (hp : 0 ≤ p) (m L : ℕ) (Q : C(Sph d, ℂ))
     (u : Sph d) :
     Integrable (fun v ↦ ‖Q v‖ ^ p * ((1 + L * dist u v) ^ m)⁻¹) (surface d) := by
-  refine Continuous.integrable_of_hasCompactSupport ?_ (HasCompactSupport.of_compactSpace _)
+  refine integrable_surface ?_
   refine ((map_continuous Q).norm.rpow_const fun _ ↦ Or.inr hp).mul ?_
   exact (by fun_prop : Continuous fun v ↦ (1 + L * dist u v) ^ m).inv₀
     fun v ↦ by positivity

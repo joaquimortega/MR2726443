@@ -13,3 +13,14 @@
    `C(d+L,L) = (d+L)/d · C(d+L-1,L)`, `C(d+L-1,d) = L/d · C(d+L-1,L)`; the sum is `(d+2L)/d · C(d+L-1,L)`.
 5. **Bounds.** With `d = e+1`: `C(e+L, L) = C(e+L,e) = (L+1)(L+2)…(L+e)/e!` (`Nat.ascFactorial`), so it lies between `(L+1)^e/e!` and `(e+1)^e (L+1)^e/e!`, and `(d+2L)/d` lies between `(L+1)/d` and `(2/d + 1)(L+1)`.
 6. **Limits.** `(L+i)/L → 1` for each `i ≤ e`, so `C(e+L,L)/L^e → 1/e!`, `(d+2L)/(dL) → 2/d`; the product is `2/(d·e!) = 2/d!`. `tendsto_dimPoly_div`: `π_{m}/π_L = (π_m/m^d)·(m/L)^d·(L^d/π_L)`, `m(L)→∞` because `m/L→t>0`.
+
+## Implementation notes
+
+* SIMPLIFICATION: `finrank_harmonicSpace` is proved by the shorter route of step 2
+  (`MvPolynomial.finrank_range_harmonicSphereRestriction` of Tau Ceti), and `dimPoly_eq` by the
+  shortest route of step 4 (`MvPolynomial.finrank_harmonicSubmodule_mul`, the factorial formula),
+  not as a sum of binomial coefficients.
+* NOTEBOOK: p. 513 has `π_L ≃ L^d`; this needs `L ≥ 1`. With `L = 0` allowed, as in
+  `exists_dimPoly_bounds`, the comparison is with `(L + 1)^d`.
+* `integrable_surface` (a continuous function on `𝕊^d` is integrable) is public, for the later
+  modules.
