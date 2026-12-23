@@ -141,11 +141,11 @@ theorem exists_integral_weightedSum_le (hd : 1 ≤ d) (K : ℝ) : ∃ C : ℝ, 0
   refine ⟨C, hC, fun N k hN n z hz b v ↦ ?_⟩
   have hint (j : Fin n) : Integrable (fun u : Sph d ↦
       ‖v j‖ * (peakPoly d (k / 2)).eval (inner ℝ u.val (z j).val)) (surface d) :=
-    integrable_of_continuous_sph ((continuous_peakPoly_inner _ (z j)).const_mul _)
+    Continuous.integrable_of_compactSpace ((continuous_peakPoly_inner _ (z j)).const_mul _)
   calc ∫ u, ‖weightedSum b z k v u‖ ∂(surface d)
       ≤ ∫ u, ∑ j, ‖v j‖ * (peakPoly d (k / 2)).eval (inner ℝ u.val (z j).val)
           ∂(surface d) :=
-        integral_mono (integrable_of_continuous_sph (continuous_weightedSum b z k v).norm)
+        integral_mono (Continuous.integrable_of_compactSpace (continuous_weightedSum b z k v).norm)
           (integrable_finsetSum _ fun j _ ↦ hint j)
           fun u ↦ norm_weightedSum_le hz b k v u
     _ = ∑ j, ‖v j‖ * ∫ u : Sph d,

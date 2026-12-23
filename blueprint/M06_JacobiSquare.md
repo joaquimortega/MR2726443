@@ -16,4 +16,4 @@
   Szegő's estimate with `sin(θ/2) cos(θ/2) ≥ min(θ, π - θ)/π`, both exponents weakened to `d + 1`), so
   that the two poles are treated at once: there is no split at `π / 2`.
 - `peakPoly` is defined at the start of the file and its elementary properties are used in the lower bound.
-- `integrable_of_continuous_sph` is public and used by M07, M09 and M11.
+- Integrability of continuous functions on the sphere is Tau Ceti's `Continuous.integrable_of_compactSpace`.

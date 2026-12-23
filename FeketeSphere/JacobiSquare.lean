@@ -7,6 +7,7 @@ module
 
 public import FeketeSphere.Separated
 public import AnalysisToolkit.Measures.DoublingIntegrals
+public import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # The square of the Jacobi polynomial (M06)
@@ -72,11 +73,6 @@ private theorem exists_le_sq_eval_one_jacobiPoly (d : ℕ) : ∃ c : ℝ, 0 < c 
   have h := pow_le_pow_left₀ (by positivity) (h1 n hn).1 2
   rwa [mul_pow, rpow_half_sq] at h
 
-/-- A continuous function on the sphere is integrable for every finite measure. -/
-theorem integrable_of_continuous_sph {E : Type*} [NormedAddCommGroup E] {μ : Measure (Sph d)}
-    [IsFiniteMeasure μ] {f : Sph d → E} (hf : Continuous f) : Integrable f μ :=
-  hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
-
 /-- The kernel with exponent `d + 1` has integral of order `n^{-d}`. -/
 private theorem exists_integral_kernel_le (hd : 1 ≤ d) : ∃ K : ℝ, 0 < K ∧
     ∀ (v : Sph d) (n : ℕ), 1 ≤ n →
@@ -102,7 +98,7 @@ private theorem exists_integral_kernel_le (hd : 1 ≤ d) : ∃ K : ℝ, 0 < K �
       div_one, mul_comm]
   simp only [hf] at h
   have hint : Integrable (fun u : Sph d ↦ ((1 + n * dist v u) ^ (d + 1))⁻¹) (surface d) :=
-    integrable_of_continuous_sph (Continuous.inv₀ (by fun_prop) fun u ↦ by positivity)
+    Continuous.integrable_of_compactSpace (Continuous.inv₀ (by fun_prop) fun u ↦ by positivity)
   rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun u ↦ by positivity)] at h
   have h2 : (K : ℝ≥0∞) * ENNReal.ofReal ((1 / (n : ℝ)) ^ d) * (1 + 2 * 2 ^ d) =
       ENNReal.ofReal (K' * ((n : ℝ) ^ d)⁻¹) := by
@@ -246,7 +242,7 @@ private theorem exists_le_integral_sq_jacobiPoly (hd : 1 ≤ d) : ∃ c : ℝ, 0
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hint : Integrable
       (fun u : Sph d ↦ (jacobiPoly d n).eval (inner ℝ u.val v.val) ^ 2) (surface d) :=
-    integrable_of_continuous_sph (by fun_prop)
+    Continuous.integrable_of_compactSpace (by fun_prop)
   set δ : ℝ := 1 / (72 * n) with hδ
   have hδ0 : 0 < δ := by positivity
   have hδ2 : δ ≤ 2 := by
@@ -296,10 +292,11 @@ private theorem exists_integral_sq_jacobiPoly_le (hd : 1 ≤ d) : ∃ C : ℝ, 0
   have : (0 : ℝ) < n := by exact_mod_cast hn
   have hint : Integrable
       (fun u : Sph d ↦ (jacobiPoly d n).eval (inner ℝ u.val v.val) ^ 2) (surface d) :=
-    integrable_of_continuous_sph (by fun_prop)
+    Continuous.integrable_of_compactSpace (by fun_prop)
   have hk : ∀ w : Sph d,
       Integrable (fun u : Sph d ↦ ((1 + n * dist w u) ^ (d + 1))⁻¹) (surface d) :=
-    fun w ↦ integrable_of_continuous_sph (Continuous.inv₀ (by fun_prop) fun u ↦ by positivity)
+    fun w ↦ Continuous.integrable_of_compactSpace
+      (Continuous.inv₀ (by fun_prop) fun u ↦ by positivity)
   have hle : ∀ u : Sph d, (jacobiPoly d n).eval (inner ℝ u.val v.val) ^ 2 ≤
       A * (n : ℝ) ^ d * (((1 + n * dist v u) ^ (d + 1))⁻¹ +
         ((1 + n * dist (-v) u) ^ (d + 1))⁻¹) := by

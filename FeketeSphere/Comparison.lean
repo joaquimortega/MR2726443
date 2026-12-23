@@ -226,10 +226,10 @@ theorem IsMZ.exists_isSupSampling (hd : 1 ≤ d) {Z : TriangularArray d} {p : �
     exact (le_inv_mul_iff₀ hη).2 hk
   have hJint : ∫ v, ‖J v‖ ^ q ∂(surface d) ≤ I / dimPoly d L := by
     refine le_trans (integral_mono ?_ ?_ fun v ↦ ?_) (hint L k hLk u)
-    · exact integrable_of_continuous_sph
+    · exact Continuous.integrable_of_compactSpace
         (Continuous.rpow_const (by fun_prop) fun _ ↦ Or.inr hq0.le)
     · have : Continuous fun v : Sph d ↦ ‖J v‖ := by fun_prop
-      exact integrable_of_continuous_sph (this.congr hJn)
+      exact Continuous.integrable_of_compactSpace (this.congr hJn)
     · dsimp only
       rw [← hJn]
       simpa using Real.rpow_le_rpow_of_exponent_ge' (norm_nonneg _) (hJ1 v) zero_le_one hq

@@ -26,6 +26,7 @@ namespace FeketeSphere
 
 variable {d : ℕ}
 
+/-- `μ_L(s) = #{j | z_{L,j} ∈ s} / π_L`. -/
 private theorem empirical_real_apply (Z : TriangularArray d) (L : ℕ) {s : Set (Sph d)}
     (hs : MeasurableSet s) :
     (Z.empirical L).real s = Nat.card {j // Z.pt L j ∈ s} / dimPoly d L := by
@@ -57,7 +58,7 @@ theorem empirical_real_cap (Z : TriangularArray d) (L : ℕ) (z : Sph d) (r : �
 theorem integral_empirical (Z : TriangularArray d) (L : ℕ) (f : C(Sph d, ℂ)) :
     ∫ u, f u ∂(Z.empirical L) = 1 / (dimPoly d L : ℂ) * ∑ j, f (Z.pt L j) := by
   have hf : ∀ j ∈ Finset.univ, Integrable f (Measure.dirac (Z.pt L j)) := fun _ _ ↦
-    integrable_of_continuous_sph f.continuous
+    Continuous.integrable_of_compactSpace f.continuous
   rw [TriangularArray.empirical, integral_smul_measure, integral_finsetSum_measure hf]
   simp only [integral_dirac, ENNReal.toReal_inv, ENNReal.toReal_natCast, Complex.real_smul,
     Complex.ofReal_inv, Complex.ofReal_natCast, one_div]
@@ -320,8 +321,7 @@ private theorem integral_setIntegral_cap (ν : Measure (Sph d)) [IsFiniteMeasure
     (isOpen_lt continuous_geoDist_prod continuous_const).measurableSet
   set G : Sph d × Sph d → ℂ := {x | geoDist x.1 x.2 < r}.indicator fun x ↦ f x.2 with hG_def
   have hG : Integrable G (ν.prod (normSurface d)) :=
-    ((f.continuous.comp continuous_snd).integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)).indicator hE
+    ((f.continuous.comp continuous_snd).integrable_of_compactSpace).indicator hE
   have h1 : ∀ u, ∫ v, G (u, v) ∂(normSurface d) = ∫ v in cap u r, f v ∂(normSurface d) :=
     fun u ↦ integral_indicator (isOpen_cap u r).measurableSet
   have h2 : ∀ v, ∫ u, G (u, v) ∂ν = ν.real (cap v r) • f v := by
@@ -355,7 +355,7 @@ theorem tendsto_integral_of_tendsto_cap {μ : ℕ → Measure (Sph d)}
   have hs : 0 < s := normSurface_cap_pos z₀ hr
   set F : Sph d → ℂ := fun u ↦ ∫ v in cap u r, f v ∂(normSurface d)
   have hf (ν : Measure (Sph d)) [IsFiniteMeasure ν] : Integrable f ν :=
-    integrable_of_continuous_sph f.continuous
+    Continuous.integrable_of_compactSpace f.continuous
   have hswap (ν : Measure (Sph d)) [IsProbabilityMeasure ν] :=
     integral_setIntegral_cap ν f r
   -- `F` is close to `s f`
