@@ -55,6 +55,7 @@ theorem exists_surface_ball_comparable (hd : 1 ≤ d) : ∃ K : ℝ≥0,
           gcongr
           exact (h v δ hδ hδ2).1
 
+/-- The scale `1 / L`, `L ≥ 1`, is a radius between `0` and `2`. -/
 theorem one_div_natCast_pos_le {L : ℕ} (hL : 1 ≤ L) :
     (0 : ℝ) < 1 / L ∧ (1 : ℝ) / L ≤ 2 := by
   have hL' : (1 : ℝ) ≤ L := by exact_mod_cast hL
@@ -62,6 +63,7 @@ theorem one_div_natCast_pos_le {L : ℕ} (hL : 1 ≤ L) :
   rw [div_le_iff₀ (by positivity)]
   linarith
 
+/-- The distance at the scale `1 / L`. -/
 theorem dist_div_one_div (u v : Sph d) (L : ℕ) : dist u v / (1 / L) = L * dist u v := by
   rw [div_div_eq_mul_div, div_one, mul_comm]
 
