@@ -36,7 +36,7 @@ Plancherel–Pólya inequality for separated points; Reimer's separation `π/(2L
 5. **The annuli** in the proof of Theorem 3.3 are not necessary: apply the convolution argument to the radii `r ± α/L` and use the continuity of `r ↦ σ̃(B(z,r))`.
 6. **The local bound of the minimal distance in `𝕊²`** (p. 520–521) is obtained from the area of truncated Voronoi cells, instead of Molnár's inequality. The same lemma gives Fejes Tóth's bound.
 
-7. **Theorem 3.2 does not need the hypothesis of separation.** For MZ arrays the left inequality of (1), applied to a polynomial peak, replaces it; `L^p`-interpolating arrays are always uniformly separated (`IsInterpolating.uniformlySeparated`). The Lean statements do not assume it.
+7. **Theorem 3.2 does not need the hypothesis of separation.** For MZ arrays the left inequality of (1), applied to a polynomial peak, replaces it; `L^p`-interpolating arrays are always uniformly separated (`IsInterpolating.uniformlySeparated`; this is also stated in [7]). The Lean statements do not assume it.
 
 ## 5. Not formalized
 

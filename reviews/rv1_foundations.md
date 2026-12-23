@@ -25,6 +25,11 @@ Scope: `Defs.lean`, `Dimension.lean`, `CapMeasure.lean`, `Separated.lean`, `Feke
 - *Numerically*: M05.1 on 400 random polynomials (max of LHS/(NM) = 1.000002, grid error); the binomials for `d ≤ 6, L ≤ 11`; `dim Π_L` as a matrix rank for `d ≤ 3, L ≤ 4`; `∫P_n²` for `d ≤ 5, n ≤ 200` (bounded above and below, and equal to `P_n(1)² σ(𝕊^d)/π_n` with relative error `1e-7`); `|P_n| ≤ P_n(1)`; `G ≥ 1/2` at distance `1/(72n)`; the pointwise bound of F4 for `d ≤ 6, n ≤ 300`.
 - *By hand only*: the rest of M02, M03, M04 and the measure estimates of M06.
 
+## Status after the revision `a8205b9` (made while this report was being finished)
+The findings below refer to the scaffold `ca40c98`. I compared the revised files of my modules: F1, F2, F3, F4, F5, F6, F7, F8, F9 and F10 are applied, correctly. New statements in my modules, all true:
+`dimPoly_zero`, `IsFekete.vandermonde_ne_zero`, `IsFekete.comp_sphMap` (renamed), `IsSepAt.mono_degree` (any sign of `δ`, `δ'`, because the denominators are positive) and `continuous_geoDist_prod`; all except `comp_sphMap` (only the name changed) are proved in `scratch/rv1_c, h2.lean`.
+My Lean files were run again on the revised scaffold and pass. **Open: nothing that blocks the tag.** `scratch/` is ignored by git, so the worktrees of the implementers do not contain the proofs `rv1_*.lean`: give them the absolute path.
+
 ## Findings
 
 **F1 (major, before the tag). `finrank_harmonicSpace (hd : 1 ≤ d)`, Dimension.lean: `hd` is not used.** The proof of M01.2 never uses it, and the statement is true for `d = 0`. An implementer must stop on it (`GUIDE_impl`), and the linter complains. Proved in Lean without `hd`.
