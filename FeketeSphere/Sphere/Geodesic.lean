@@ -115,6 +115,11 @@ theorem geoDist_le_two_mul_dist (u v : Sph d) : geoDist u v ≤ 2 * dist u v := 
   rw [dist_eq_two_mul_sin]
   linarith
 
+/-- The chordal diameter of the sphere is at most `2`. -/
+theorem dist_le_two (u v : Sph d) : dist u v ≤ 2 := by
+  rw [dist_eq_two_mul_sin]
+  linarith [Real.sin_le_one (geoDist u v / 2)]
+
 /-- The centre of a geodesic ball of positive radius belongs to it. -/
 theorem mem_cap_self (u : Sph d) {δ : ℝ} (hδ : 0 < δ) : u ∈ cap u δ := by
   simpa [cap, geoDist_self] using hδ
