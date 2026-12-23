@@ -318,145 +318,8 @@ variable {d n : ℕ}
 /-- The function `Q[v](u) = ∑_j v_j p(⟨u, z_j⟩) ℓ_j(u)`, with `p = peakPoly d ⌊k/2⌋`. -/
 def weightedSum {N : ℕ} (b : Basis (Fin n) ℂ (polySpace d N)) (z : Fin n → Sph d) (k : ℕ)
     (v : Fin n → ℂ) (u : Sph d) : ℂ :=
-  ∑ j, v j * (((peakPoly d (k / 2)).eval (inner ℝ (u : 𝔼 d) (z j : 𝔼 d)) : ℝ) : ℂ) *
+  ∑ j, v j * (((peakPoly d (k / 2)).eval (inner ℝ u.val (z j).val) : ℝ) : ℂ) *
     lagrange b z j u
-
-end FeketeSphere
-
-end
-
-end
-
-run_cmd do
-  let source := `FeketeSphere.FeketeArrays
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-@[expose] public noncomputable section
-
-open MeasureTheory Metric Set Filter
-
-open scoped ENNReal
-
-namespace FeketeSphere
-
-variable {d : ℕ}
-
-/-- **Theorem 2.1.** If `𝒵` is an array of Fekete points and `ε > 0`, then
-`𝒵_ε = {𝒵([(1 + ε)L])}` is an `L^p`-Marcinkiewicz–Zygmund array for `1 ≤ p ≤ ∞`. -/
-theorem theorem2_1 (hd : 1 ≤ d) {Z : TriangularArray d} (hZ : IsFeketeArray Z) {ε : ℝ}
-    (hε : 0 < ε) {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    IsMZ p (Z.perturb (1 + ε) (by linarith)) := by
-  refine hZ.isMZ_comp hd hε (K := 1 + ε) _ (fun L ↦ ?_) (fun L ↦ ?_) hp
-  · have h : (1 + ε) * (L : ℝ) = ε * L + L := by ring
-    rw [h, Nat.floor_add_natCast (by positivity), add_comm]
-  · exact (Nat.floor_le (by positivity)).trans
-      (mul_le_mul_of_nonneg_left (by linarith) (by positivity))
-
-/-- **Theorem 2.3.** If `𝒵` is an array of Fekete points and `0 < ε < 1`, then
-`𝒵_{-ε} = {𝒵([(1 - ε)L])}` is an `L^p`-interpolating array for `1 ≤ p ≤ ∞`. -/
-theorem theorem2_3 (hd : 1 ≤ d) {Z : TriangularArray d} (hZ : IsFeketeArray Z) {ε : ℝ}
-    (hε : 0 < ε) (hε1 : ε < 1) {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    IsInterpolating p (Z.perturb (1 - ε) (by linarith)) := by
-  have h1ε : 0 < 1 - ε := by linarith
-  set m : ℕ → ℕ := fun L ↦ ⌊(1 - ε) * L⌋₊
-  have hmL (L : ℕ) : (m L : ℝ) ≤ (1 - ε) * L := Nat.floor_le (mul_nonneg h1ε.le (Nat.cast_nonneg L))
-  have hLm (L : ℕ) : m L ≤ L := by
-    have h : (m L : ℝ) ≤ L :=
-      (hmL L).trans (mul_le_of_le_one_left (Nat.cast_nonneg L) (by linarith))
-    exact_mod_cast h
-  set k : ℕ → ℕ := fun L ↦ min (L - m L) (m L) with hk
-  set K : ℝ := 1 / ε + 1 with hK
-  have hNk (L : ℕ) : (m L : ℝ) ≤ K * ((k L : ℝ) + 1) := by
-    have hε' : 0 ≤ 1 / ε := by positivity
-    rcases min_choice (L - m L) (m L) with h | h
-    · have e : (k L : ℝ) = L - m L := by
-        simp only [hk, h, Nat.cast_sub (hLm L)]
-      have h2 : ε * L ≤ (k L : ℝ) + 1 := by
-        have := hmL L
-        rw [e]
-        linarith
-      have h3 : (L : ℝ) ≤ 1 / ε * ((k L : ℝ) + 1) := by
-        rw [one_div_mul_eq_div, le_div_iff₀ hε, mul_comm]
-        exact h2
-      have : (m L : ℝ) ≤ L := by exact_mod_cast hLm L
-      have : (0 : ℝ) ≤ (k L : ℝ) + 1 := by positivity
-      rw [hK, add_mul, one_mul]
-      linarith
-    · have e : k L = m L := h
-      rw [e, hK, add_mul, one_mul]
-      have : 0 ≤ 1 / ε * ((m L : ℝ) + 1) := mul_nonneg hε' (by positivity)
-      linarith
-  -- the dimensions of the degrees `L` and `m L` are comparable
-  obtain ⟨M, hM, hdim⟩ : ∃ M : ℝ, 0 < M ∧ ∀ L, (dimPoly d L : ℝ) ≤ M * dimPoly d (m L) := by
-    obtain ⟨c₁, c₂, hc₁, hc₂, h⟩ := exists_dimPoly_bounds hd
-    set A : ℝ := 1 / (1 - ε) + 1 with hA
-    have hA0 : 0 < A := add_pos (div_pos one_pos h1ε) one_pos
-    refine ⟨c₂ * A ^ d / c₁, div_pos (mul_pos hc₂ (pow_pos hA0 d)) hc₁, fun L ↦ ?_⟩
-    have h2 : (L : ℝ) + 1 ≤ A * ((m L : ℝ) + 1) := by
-      have h3 : (1 - ε) * L ≤ (m L : ℝ) + 1 := (Nat.lt_floor_add_one ((1 - ε) * L)).le
-      have h4 : (L : ℝ) ≤ 1 / (1 - ε) * ((m L : ℝ) + 1) := by
-        rw [one_div_mul_eq_div, le_div_iff₀ h1ε, mul_comm]
-        exact h3
-      have : (0 : ℝ) ≤ m L := Nat.cast_nonneg _
-      rw [hA, add_mul, one_mul]
-      linarith
-    rw [div_mul_eq_mul_div, le_div_iff₀ hc₁, mul_comm]
-    calc c₁ * (dimPoly d L : ℝ) ≤ c₁ * (c₂ * ((L : ℝ) + 1) ^ d) :=
-          mul_le_mul_of_nonneg_left (h L).2 hc₁.le
-      _ ≤ c₁ * (c₂ * (A * ((m L : ℝ) + 1)) ^ d) := by gcongr
-      _ = c₂ * A ^ d * (c₁ * ((m L : ℝ) + 1) ^ d) := by rw [mul_pow]; ring
-      _ ≤ c₂ * A ^ d * dimPoly d (m L) :=
-          mul_le_mul_of_nonneg_left (h (m L)).1 (mul_pos hc₂ (pow_pos hA0 d)).le
-  -- the interpolating polynomials
-  have hQ (b : (L : ℕ) → Module.Basis (Fin (Z.card (m L))) ℂ (polySpace d (m L))) (L : ℕ)
-      (v : Fin (Z.card (m L)) → ℂ) : ∃ Q ∈ polySpace d L,
-      ⇑Q = weightedSum (b L) (Z.pt (m L)) (k L) v ∧ ∀ j, Q (Z.pt (m L) j) = v j := by
-    obtain ⟨Q, hQmem, hQu⟩ := exists_mem_polySpace_weightedSum (b L) (Z.pt (m L)) (k L) v
-    have hle : m L + k L ≤ L := by
-      have := hLm L
-      simp only [hk]
-      omega
-    refine ⟨Q, polySpace_mono hle hQmem, funext hQu, fun j ↦ ?_⟩
-    rw [hQu, weightedSum_apply (b L) ((hZ (m L)).vandermonde_ne_zero (b L))]
-  have hb (L : ℕ) : Nonempty (Module.Basis (Fin (Z.card (m L))) ℂ (polySpace d (m L))) :=
-    let ⟨b, _⟩ := hZ (m L)
-    ⟨b⟩
-  let b L := (hb L).some
-  refine ⟨fun L ↦ (hZ (m L)).card_eq.le.trans (dimPoly_mono d (hLm L)), fun c ⟨B, hB⟩ ↦ ?_⟩
-  by_cases htop : p = ∞
-  · obtain ⟨C, hC, h⟩ := exists_norm_weightedSum_le hd K
-    choose Q hQmem hQu hQc using fun L ↦ hQ b L (c L)
-    refine ⟨Q, hQmem, ⟨C * |B|, fun L ↦ ?_⟩, hQc⟩
-    rw [ite_eq_left htop]
-    refine ((Q L).norm_le (mul_nonneg hC.le (abs_nonneg B))).2 fun u ↦ ?_
-    have hBL := hB L
-    rw [ite_eq_left htop] at hBL
-    rw [hQu L]
-    refine (h (m L) (k L) (hNk L) (min_le_right _ _) _ _ (hZ (m L)) (b L) (c L) u).trans ?_
-    exact mul_le_mul_of_nonneg_left
-      (Real.iSup_le (fun j ↦ (hBL j).trans (le_abs_self B)) (abs_nonneg B)) hC.le
-  · have hr : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono htop hp
-    obtain ⟨C, hC, h⟩ := exists_integral_rpow_weightedSum_le hd K hr
-    choose Q hQmem hQu hQc using fun L ↦ hQ b L (c L)
-    refine ⟨Q, hQmem, ⟨C * M * B, fun L ↦ ?_⟩, hQc⟩
-    rw [ite_eq_right htop, hQu L]
-    have hBL := hB L
-    rw [ite_eq_right htop] at hBL
-    change 1 / (dimPoly d L : ℝ) * ∑ j : Fin (Z.card (m L)), ‖c L j‖ ^ p.toReal ≤ B at hBL
-    have hπ : (0 : ℝ) < dimPoly d L := by exact_mod_cast dimPoly_pos d L
-    have hπN : (0 : ℝ) < dimPoly d (m L) := by exact_mod_cast dimPoly_pos d (m L)
-    have hS : 0 ≤ ∑ j, ‖c L j‖ ^ p.toReal :=
-      Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _
-    refine (h (m L) (k L) (hNk L) (min_le_right _ _) _ _ (hZ (m L)) (b L) (c L)).trans ?_
-    have h2 : C / dimPoly d (m L) ≤ C * M * (1 / dimPoly d L) := by
-      rw [mul_one_div, div_le_div_iff₀ hπN hπ, mul_assoc]
-      exact mul_le_mul_of_nonneg_left (hdim L) hC.le
-    refine (mul_le_mul_of_nonneg_right h2 hS).trans ?_
-    rw [mul_assoc]
-    exact mul_le_mul_of_nonneg_left hBL (mul_pos hC hM).le
 
 end FeketeSphere
 
@@ -638,8 +501,8 @@ variable {d : ℕ}
 /-- **Estimate (3).** -/
 theorem exists_integral_sq_jacobiPoly (hd : 1 ≤ d) : ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
     ∀ (n : ℕ) (v : Sph d),
-      c ≤ ∫ u : Sph d, (jacobiPoly d n).eval (inner ℝ (u : 𝔼 d) (v : 𝔼 d)) ^ 2 ∂(surface d) ∧
-      ∫ u : Sph d, (jacobiPoly d n).eval (inner ℝ (u : 𝔼 d) (v : 𝔼 d)) ^ 2 ∂(surface d) ≤ C := by
+      c ≤ ∫ u : Sph d, (jacobiPoly d n).eval (inner ℝ u.val v.val) ^ 2 ∂(surface d) ∧
+      ∫ u : Sph d, (jacobiPoly d n).eval (inner ℝ u.val v.val) ^ 2 ∂(surface d) ≤ C := by
   sorry
 
 end FeketeSphere
@@ -708,14 +571,14 @@ theorem IsFeketeArray.isMZ_comp (hd : 1 ≤ d) {Z : TriangularArray d} (hZ : IsF
 `𝒵_ε = {𝒵([(1 + ε)L])}` is an `L^p`-Marcinkiewicz–Zygmund array for `1 ≤ p ≤ ∞`. -/
 theorem theorem2_1 (hd : 1 ≤ d) {Z : TriangularArray d} (hZ : IsFeketeArray Z) {ε : ℝ}
     (hε : 0 < ε) {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    IsMZ p (Z.perturb (1 + ε) (by linarith)) := by
+    IsMZ p (Z.perturb (1 + ε) (add_pos one_pos hε)) := by
   sorry
 
 /-- **Theorem 2.3.** If `𝒵` is an array of Fekete points and `0 < ε < 1`, then
 `𝒵_{-ε} = {𝒵([(1 - ε)L])}` is an `L^p`-interpolating array for `1 ≤ p ≤ ∞`. -/
 theorem theorem2_3 (hd : 1 ≤ d) {Z : TriangularArray d} (hZ : IsFeketeArray Z) {ε : ℝ}
     (hε : 0 < ε) (hε1 : ε < 1) {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    IsInterpolating p (Z.perturb (1 - ε) (by linarith)) := by
+    IsInterpolating p (Z.perturb (1 - ε) (sub_pos.2 hε1)) := by
   sorry
 
 end FeketeSphere

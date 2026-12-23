@@ -36,13 +36,10 @@ namespace FeketeSphere
 
 variable {d n : ℕ}
 
-/-- Points of `ℝ^{d+1}`. -/
-local notation "𝔼" d => EuclideanSpace ℝ (Fin (d + 1))
-
 /-- The function `Q[v](u) = ∑_j v_j p(⟨u, z_j⟩) ℓ_j(u)`, with `p = peakPoly d ⌊k/2⌋`. -/
 def weightedSum {N : ℕ} (b : Basis (Fin n) ℂ (polySpace d N)) (z : Fin n → Sph d) (k : ℕ)
     (v : Fin n → ℂ) (u : Sph d) : ℂ :=
-  ∑ j, v j * (((peakPoly d (k / 2)).eval (inner ℝ (u : 𝔼 d) (z j : 𝔼 d)) : ℝ) : ℂ) *
+  ∑ j, v j * (((peakPoly d (k / 2)).eval (inner ℝ u.val (z j).val) : ℝ) : ℂ) *
     lagrange b z j u
 
 /-- `Q[v] ∈ Π_{N+k}`. -/
@@ -62,7 +59,7 @@ theorem exists_mem_polySpace_weightedSum {N : ℕ} (b : Basis (Fin n) ℂ (polyS
 theorem weightedSum_apply {N : ℕ} (b : Basis (Fin n) ℂ (polySpace d N)) {z : Fin n → Sph d}
     (hz : vandermonde b z ≠ 0) (k : ℕ) (v : Fin n → ℂ) (j : Fin n) :
     weightedSum b z k v (z j) = v j := by
-  have h1 : inner ℝ (z j : 𝔼 d) (z j : 𝔼 d) = (1 : ℝ) := by
+  have h1 : inner ℝ (z j).val (z j).val = (1 : ℝ) := by
     rw [real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere]
     norm_num
   rw [weightedSum, Finset.sum_eq_single j]
@@ -81,7 +78,7 @@ theorem eq_weightedSum {N M k : ℕ} (hMk : M + k ≤ N) (b : Basis (Fin n) ℂ 
     (natDegree_peakPoly_le d (k / 2)).trans (by omega)
   obtain ⟨P, hP, hPu⟩ := exists_zonal_mem_polySpace u hdeg
   have hR : Q * P ∈ polySpace d N := polySpace_mono hMk (mul_mem_polySpace hQ hP)
-  have h1 : inner ℝ (u : 𝔼 d) (u : 𝔼 d) = (1 : ℝ) := by
+  have h1 : inner ℝ u.val u.val = (1 : ℝ) := by
     rw [real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere]
     norm_num
   have h := eq_sum_lagrange b hz hR u
@@ -92,13 +89,13 @@ theorem eq_weightedSum {N M k : ℕ} (hMk : M + k ≤ N) (b : Basis (Fin n) ℂ 
 
 /-- `u ↦ p(⟨u, w⟩)` is continuous. -/
 private theorem continuous_peakPoly_inner (m : ℕ) (w : Sph d) :
-    Continuous fun u : Sph d ↦ (peakPoly d m).eval (inner ℝ (u : 𝔼 d) (w : 𝔼 d)) :=
+    Continuous fun u : Sph d ↦ (peakPoly d m).eval (inner ℝ u.val w.val) :=
   (peakPoly d m).continuous.comp (by fun_prop)
 
 /-- `∫ p(⟨u, w⟩) dσ(u) ≤ C / π_N` if `N ≤ K(k + 1)` and `p = peakPoly d ⌊k/2⌋`. -/
 private theorem exists_integral_peakPoly_inner_le (hd : 1 ≤ d) (K : ℝ) : ∃ C : ℝ, 0 < C ∧
     ∀ N k : ℕ, (N : ℝ) ≤ K * (k + 1) → ∀ w : Sph d,
-      ∫ u : Sph d, (peakPoly d (k / 2)).eval (inner ℝ (u : 𝔼 d) (w : 𝔼 d)) ∂(surface d) ≤
+      ∫ u : Sph d, (peakPoly d (k / 2)).eval (inner ℝ u.val w.val) ∂(surface d) ≤
         C / dimPoly d N := by
   obtain ⟨C₁, hC₁, h₁⟩ := exists_integral_peakPoly_le hd
   obtain ⟨_, C₂, _, hC₂, h₂⟩ := exists_dimPoly_bounds hd
@@ -129,7 +126,7 @@ private theorem exists_integral_peakPoly_inner_le (hd : 1 ≤ d) (K : ℝ) : ∃
 private theorem norm_weightedSum_le {N : ℕ} {z : Fin n → Sph d} (hz : IsFekete N z)
     (b : Basis (Fin n) ℂ (polySpace d N)) (k : ℕ) (v : Fin n → ℂ) (u : Sph d) :
     ‖weightedSum b z k v u‖ ≤
-      ∑ j, ‖v j‖ * (peakPoly d (k / 2)).eval (inner ℝ (u : 𝔼 d) (z j : 𝔼 d)) := by
+      ∑ j, ‖v j‖ * (peakPoly d (k / 2)).eval (inner ℝ u.val (z j).val) := by
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
   rw [norm_mul, norm_mul, Complex.norm_of_nonneg (eval_peakPoly_nonneg _ _ _)]
   exact mul_le_of_le_one_right (mul_nonneg (norm_nonneg _) (eval_peakPoly_nonneg _ _ _))
@@ -149,17 +146,17 @@ theorem exists_integral_weightedSum_le (hd : 1 ≤ d) (K : ℝ) : ∃ C : ℝ, 0
   obtain ⟨C, hC, h⟩ := exists_integral_peakPoly_inner_le hd K
   refine ⟨C, hC, fun N k hN n z hz b v ↦ ?_⟩
   have hint (j : Fin n) : Integrable (fun u : Sph d ↦
-      ‖v j‖ * (peakPoly d (k / 2)).eval (inner ℝ (u : 𝔼 d) (z j : 𝔼 d))) (surface d) :=
+      ‖v j‖ * (peakPoly d (k / 2)).eval (inner ℝ u.val (z j).val)) (surface d) :=
     ((continuous_peakPoly_inner _ (z j)).const_mul _).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   calc ∫ u, ‖weightedSum b z k v u‖ ∂(surface d)
-      ≤ ∫ u, ∑ j, ‖v j‖ * (peakPoly d (k / 2)).eval (inner ℝ (u : 𝔼 d) (z j : 𝔼 d))
+      ≤ ∫ u, ∑ j, ‖v j‖ * (peakPoly d (k / 2)).eval (inner ℝ u.val (z j).val)
           ∂(surface d) :=
         integral_mono ((continuous_weightedSum b z k v).norm.integrable_of_hasCompactSupport
           (HasCompactSupport.of_compactSpace _)) (integrable_finsetSum _ fun j _ ↦ hint j)
           fun u ↦ norm_weightedSum_le hz b k v u
     _ = ∑ j, ‖v j‖ * ∫ u : Sph d,
-          (peakPoly d (k / 2)).eval (inner ℝ (u : 𝔼 d) (z j : 𝔼 d)) ∂(surface d) := by
+          (peakPoly d (k / 2)).eval (inner ℝ u.val (z j).val) ∂(surface d) := by
         rw [integral_finsetSum _ fun j _ ↦ hint j]
         simp_rw [integral_const_mul]
     _ ≤ ∑ j, ‖v j‖ * (C / dimPoly d N) :=
@@ -169,7 +166,7 @@ theorem exists_integral_weightedSum_le (hd : 1 ≤ d) (K : ℝ) : ∃ C : ℝ, 0
 /-- `∑_j p(⟨u, z_j⟩) ≤ C` for Fekete points, by the Plancherel–Pólya inequality. -/
 theorem exists_sum_peakPoly_le (hd : 1 ≤ d) (K : ℝ) : ∃ C : ℝ, 0 < C ∧
     ∀ N k : ℕ, (N : ℝ) ≤ K * (k + 1) → k ≤ N → ∀ (n : ℕ) (z : Fin n → Sph d), IsFekete N z →
-      ∀ u : Sph d, ∑ j, (peakPoly d (k / 2)).eval (inner ℝ (u : 𝔼 d) (z j : 𝔼 d)) ≤ C := by
+      ∀ u : Sph d, ∑ j, (peakPoly d (k / 2)).eval (inner ℝ u.val (z j).val) ≤ C := by
   obtain ⟨C, hC, h⟩ := exists_integral_peakPoly_inner_le hd K
   obtain ⟨A, hA, hPP⟩ := exists_plancherelPolya hd one_pos one_pos
   refine ⟨A * C, mul_pos hA hC, fun N k hN hk n z hz u ↦ ?_⟩
@@ -177,13 +174,13 @@ theorem exists_sum_peakPoly_le (hd : 1 ≤ d) (K : ℝ) : ∃ C : ℝ, 0 < C ∧
     (natDegree_peakPoly_le d (k / 2)).trans (by omega)
   obtain ⟨P, hP, hPu⟩ := exists_zonal_mem_polySpace u hdeg
   have hnorm (w : Sph d) :
-      ‖P w‖ = (peakPoly d (k / 2)).eval (inner ℝ (w : 𝔼 d) (u : 𝔼 d)) := by
+      ‖P w‖ = (peakPoly d (k / 2)).eval (inner ℝ w.val u.val) := by
     rw [hPu, Complex.norm_of_nonneg (eval_peakPoly_nonneg _ _ _)]
   have h1 := hPP N n z (hz.isSepAt hd) P hP
   simp only [Real.rpow_one, hnorm] at h1
   have hπ : (0 : ℝ) < dimPoly d N := by exact_mod_cast dimPoly_pos d N
-  calc ∑ j, (peakPoly d (k / 2)).eval (inner ℝ (u : 𝔼 d) (z j : 𝔼 d))
-      = ∑ j, (peakPoly d (k / 2)).eval (inner ℝ (z j : 𝔼 d) (u : 𝔼 d)) := by
+  calc ∑ j, (peakPoly d (k / 2)).eval (inner ℝ u.val (z j).val)
+      = ∑ j, (peakPoly d (k / 2)).eval (inner ℝ (z j).val u.val) := by
         simp_rw [real_inner_comm]
     _ ≤ A * dimPoly d N * (C / dimPoly d N) :=
         h1.trans (mul_le_mul_of_nonneg_left (h N k hN u) (by positivity))
@@ -198,9 +195,9 @@ theorem exists_norm_weightedSum_le (hd : 1 ≤ d) (K : ℝ) : ∃ C : ℝ, 0 < C
   refine ⟨C, hC, fun N k hN hk n z hz b v u ↦ ?_⟩
   have hsup : 0 ≤ ⨆ j, ‖v j‖ := Real.iSup_nonneg fun _ ↦ norm_nonneg _
   calc ‖weightedSum b z k v u‖
-      ≤ ∑ j, ‖v j‖ * (peakPoly d (k / 2)).eval (inner ℝ (u : 𝔼 d) (z j : 𝔼 d)) :=
+      ≤ ∑ j, ‖v j‖ * (peakPoly d (k / 2)).eval (inner ℝ u.val (z j).val) :=
         norm_weightedSum_le hz b k v u
-    _ ≤ ∑ j, (⨆ i, ‖v i‖) * (peakPoly d (k / 2)).eval (inner ℝ (u : 𝔼 d) (z j : 𝔼 d)) :=
+    _ ≤ ∑ j, (⨆ i, ‖v i‖) * (peakPoly d (k / 2)).eval (inner ℝ u.val (z j).val) :=
         Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_right
           (le_ciSup (Set.finite_range fun i ↦ ‖v i‖).bddAbove j) (eval_peakPoly_nonneg _ _ _)
     _ ≤ (⨆ i, ‖v i‖) * C := by

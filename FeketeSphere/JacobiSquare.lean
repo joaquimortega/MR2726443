@@ -33,9 +33,6 @@ namespace FeketeSphere
 
 variable {d : ℕ}
 
-/-- Points of `ℝ^{d+1}`. -/
-local notation "𝔼" d => EuclideanSpace ℝ (Fin (d + 1))
-
 /-- A continuous function on the sphere is integrable. -/
 private theorem integrable_sph {f : Sph d → ℝ} (hf : Continuous f) : Integrable f (surface d) :=
   hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
@@ -212,8 +209,8 @@ private theorem eval_sq_normalized_le_one (hd : 1 ≤ d) (n : ℕ) {x : ℝ}
 /-- **Estimate (3).** -/
 theorem exists_integral_sq_jacobiPoly (hd : 1 ≤ d) : ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
     ∀ (n : ℕ) (v : Sph d),
-      c ≤ ∫ u : Sph d, (jacobiPoly d n).eval (inner ℝ (u : 𝔼 d) (v : 𝔼 d)) ^ 2 ∂(surface d) ∧
-      ∫ u : Sph d, (jacobiPoly d n).eval (inner ℝ (u : 𝔼 d) (v : 𝔼 d)) ^ 2 ∂(surface d) ≤ C := by
+      c ≤ ∫ u : Sph d, (jacobiPoly d n).eval (inner ℝ u.val v.val) ^ 2 ∂(surface d) ∧
+      ∫ u : Sph d, (jacobiPoly d n).eval (inner ℝ u.val v.val) ^ 2 ∂(surface d) ≤ C := by
   obtain ⟨K, hK, hker⟩ := exists_integral_kernel_le hd
   obtain ⟨A, hA, hpt⟩ := exists_sq_jacobiPoly_cos_le hd
   obtain ⟨c₁, C₁, hc₁, h1⟩ := exists_eval_one_jacobiPoly_bounds d
@@ -230,7 +227,7 @@ theorem exists_integral_sq_jacobiPoly (hd : 1 ≤ d) : ∃ c C : ℝ, 0 < c ∧ 
     exact ⟨min_le_left _ _, le_max_left _ _⟩
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hint : Integrable
-      (fun u : Sph d ↦ (jacobiPoly d n).eval (inner ℝ (u : 𝔼 d) (v : 𝔼 d)) ^ 2) (surface d) :=
+      (fun u : Sph d ↦ (jacobiPoly d n).eval (inner ℝ u.val v.val) ^ 2) (surface d) :=
     integrable_sph (by fun_prop)
   constructor
   · refine (min_le_right _ _).trans ?_
@@ -244,7 +241,7 @@ theorem exists_integral_sq_jacobiPoly (hd : 1 ≤ d) : ∃ c C : ℝ, 0 < c ∧ 
       have h := ENNReal.toReal_mono (measure_ne_top _ _) (hball v δ hδ0 hδ2).1
       rwa [ENNReal.toReal_mul, ENNReal.coe_toReal, ENNReal.toReal_ofReal (by positivity)] at h
     have hge : ∀ u ∈ ball v δ, (jacobiPoly d n).eval 1 ^ 2 * (1 / 2) ≤
-        (jacobiPoly d n).eval (inner ℝ (u : 𝔼 d) (v : 𝔼 d)) ^ 2 := by
+        (jacobiPoly d n).eval (inner ℝ u.val v.val) ^ 2 := by
       intro u hu
       have hdist : dist v u ≤ 1 / (36 * ((2 * n : ℕ) : ℝ)) := by
         rw [dist_comm]
@@ -275,7 +272,7 @@ theorem exists_integral_sq_jacobiPoly (hd : 1 ≤ d) : ∃ c C : ℝ, 0 < c ∧ 
       _ = ∫ _ in ball v δ, (jacobiPoly d n).eval 1 ^ 2 * (1 / 2) ∂(surface d) := by
           rw [setIntegral_const, smul_eq_mul, mul_comm]
       _ ≤ ∫ u in ball v δ,
-            (jacobiPoly d n).eval (inner ℝ (u : 𝔼 d) (v : 𝔼 d)) ^ 2 ∂(surface d) :=
+            (jacobiPoly d n).eval (inner ℝ u.val v.val) ^ 2 ∂(surface d) :=
           setIntegral_mono_on (integrable_const _).integrableOn hint.integrableOn
             measurableSet_ball hge
       _ ≤ _ := setIntegral_le_integral hint (ae_of_all _ fun u ↦ sq_nonneg _)
@@ -283,7 +280,7 @@ theorem exists_integral_sq_jacobiPoly (hd : 1 ≤ d) : ∃ c C : ℝ, 0 < c ∧ 
     have hk : ∀ w : Sph d,
         Integrable (fun u : Sph d ↦ ((1 + n * dist w u) ^ (d + 1))⁻¹) (surface d) :=
       fun w ↦ integrable_sph (Continuous.inv₀ (by fun_prop) fun u ↦ by positivity)
-    have hle : ∀ u : Sph d, (jacobiPoly d n).eval (inner ℝ (u : 𝔼 d) (v : 𝔼 d)) ^ 2 ≤
+    have hle : ∀ u : Sph d, (jacobiPoly d n).eval (inner ℝ u.val v.val) ^ 2 ≤
         A * (n : ℝ) ^ d * (((1 + n * dist v u) ^ (d + 1))⁻¹ +
           ((1 + n * dist (-v) u) ^ (d + 1))⁻¹) := by
       intro u
@@ -328,7 +325,7 @@ theorem eval_peakPoly_le_one (hd : 1 ≤ d) (n : ℕ) {x : ℝ} (hx : x ∈ Icc 
 
 /-- `∫ p(⟨u, v⟩) dσ(u) ≲ n^{-d}`. -/
 theorem exists_integral_peakPoly_le (hd : 1 ≤ d) : ∃ C : ℝ, 0 < C ∧ ∀ (n : ℕ) (v : Sph d),
-    ∫ u : Sph d, (peakPoly d n).eval (inner ℝ (u : 𝔼 d) (v : 𝔼 d)) ∂(surface d) ≤
+    ∫ u : Sph d, (peakPoly d n).eval (inner ℝ u.val v.val) ∂(surface d) ≤
       C / ((n : ℝ) + 1) ^ d := by
   obtain ⟨c, C, -, hC, h⟩ := exists_integral_sq_jacobiPoly hd
   obtain ⟨c₁, C₁, hc₁, h1⟩ := exists_eval_one_jacobiPoly_bounds d
@@ -359,7 +356,7 @@ theorem exists_integral_peakPoly_le (hd : 1 ≤ d) : ∃ C : ℝ, 0 < C ∧ ∀ 
     gcongr
     linarith
   calc ((jacobiPoly d n).eval 1 ^ 2)⁻¹ *
-        ∫ u : Sph d, (jacobiPoly d n).eval (inner ℝ (u : 𝔼 d) (v : 𝔼 d)) ^ 2 ∂(surface d)
+        ∫ u : Sph d, (jacobiPoly d n).eval (inner ℝ u.val v.val) ^ 2 ∂(surface d)
       ≤ (c₁ ^ 2 * (n : ℝ) ^ d)⁻¹ * C := by
         refine mul_le_mul (inv_anti₀ (by positivity) hP1) (h n v).2
           (integral_nonneg fun u ↦ sq_nonneg _) (by positivity)

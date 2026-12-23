@@ -105,7 +105,7 @@ theorem IsFeketeArray.isMZ_comp (hd : 1 ≤ d) {Z : TriangularArray d} (hZ : IsF
 `𝒵_ε = {𝒵([(1 + ε)L])}` is an `L^p`-Marcinkiewicz–Zygmund array for `1 ≤ p ≤ ∞`. -/
 theorem theorem2_1 (hd : 1 ≤ d) {Z : TriangularArray d} (hZ : IsFeketeArray Z) {ε : ℝ}
     (hε : 0 < ε) {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    IsMZ p (Z.perturb (1 + ε) (by linarith)) := by
+    IsMZ p (Z.perturb (1 + ε) (add_pos one_pos hε)) := by
   refine hZ.isMZ_comp hd hε (K := 1 + ε) _ (fun L ↦ ?_) (fun L ↦ ?_) hp
   · have h : (1 + ε) * (L : ℝ) = ε * L + L := by ring
     rw [h, Nat.floor_add_natCast (by positivity), add_comm]
@@ -116,7 +116,7 @@ theorem theorem2_1 (hd : 1 ≤ d) {Z : TriangularArray d} (hZ : IsFeketeArray Z)
 `𝒵_{-ε} = {𝒵([(1 - ε)L])}` is an `L^p`-interpolating array for `1 ≤ p ≤ ∞`. -/
 theorem theorem2_3 (hd : 1 ≤ d) {Z : TriangularArray d} (hZ : IsFeketeArray Z) {ε : ℝ}
     (hε : 0 < ε) (hε1 : ε < 1) {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    IsInterpolating p (Z.perturb (1 - ε) (by linarith)) := by
+    IsInterpolating p (Z.perturb (1 - ε) (sub_pos.2 hε1)) := by
   have h1ε : 0 < 1 - ε := by linarith
   set m : ℕ → ℕ := fun L ↦ ⌊(1 - ε) * L⌋₊
   have hmL (L : ℕ) : (m L : ℝ) ≤ (1 - ε) * L := Nat.floor_le (mul_nonneg h1ε.le (Nat.cast_nonneg L))
