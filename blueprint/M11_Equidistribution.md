@@ -17,3 +17,6 @@
 - SIMPLIFICATION (not formalized): step 3 also follows from the argument of `cap_le_mul_of_forall_cap`, extended to general sets, and `μ_L(B(v,h)) ≤ 1/π_L`. The packing of disjoint caps of the written proof is what is formalized.
 - NOTEBOOK (p. 520): `μ_L(B(z,r+α/L) ∖ B(z,r-α/L)) → 0` needs, besides the uniform separation, that the measure of the annulus tends to `0` (continuity of the measure of a cap in its radius).
 - NOTEBOOK (p. 520): "for any large `z` and `L`" means "for any `z` and large `L`".
+- The two convolution bounds hold for every finite measure `μ` on `𝕊^d`, not only for probability measures.
+- Step 3 uses the private lemma `sum_cap_le_annulus`, and the Fubini identity of step 5 is the private lemma
+  `integral_setIntegral_cap`.
