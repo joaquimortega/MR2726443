@@ -259,7 +259,7 @@ theorem lintegral_surface_two {g : Sph 2 → ℝ≥0∞} (hg : Measurable g) :
   exact (ENNReal.mul_right_inj hc0 hctop).1 (hA.symm.trans hB)
 
 /-- `∫_0^r sin θ dθ = 1 - cos r`, for the lower integral. -/
-private theorem lintegral_sin {r : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ Real.pi) :
+theorem lintegral_Ioo_sin {r : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ Real.pi) :
     ∫⁻ θ in Ioo 0 r, ENNReal.ofReal (Real.sin θ) = ENNReal.ofReal (1 - Real.cos r) := by
   have hi : IntegrableOn Real.sin (Ioc 0 r) :=
     Real.continuous_sin.integrableOn_Ioc
@@ -272,7 +272,7 @@ private theorem lintegral_sin {r : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ Real.pi) :
 theorem surface_two_real_univ : (surface 2).real univ = 4 * Real.pi := by
   have h : surface 2 univ = ENNReal.ofReal (4 * Real.pi) := by
     rw [← lintegral_one, lintegral_surface_two measurable_const]
-    simp only [one_mul, lintegral_sin Real.pi_pos.le le_rfl, Real.cos_pi, setLIntegral_const,
+    simp only [one_mul, lintegral_Ioo_sin Real.pi_pos.le le_rfl, Real.cos_pi, setLIntegral_const,
       Real.volume_Ioo]
     rw [← ENNReal.ofReal_mul (by norm_num)]
     congr 1
@@ -299,7 +299,7 @@ theorem surface_two_real_cap (z : Sph 2) {r : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ Re
         · simp only [indicator_of_mem hθr, indicator_of_mem (this.2 hθr), Pi.one_apply, one_mul]
         · simp only [indicator_of_notMem hθr, indicator_of_notMem (mt this.1 hθr), zero_mul]
       rw [this, setLIntegral_indicator measurableSet_Iio, inter_comm, Ioo_inter_Iio,
-        min_eq_right h1, lintegral_sin h0 h1]
+        min_eq_right h1, lintegral_Ioo_sin h0 h1]
     rw [← lintegral_indicator_one (hm _),
       lintegral_surface_two (measurable_one.indicator (hm _))]
     simp only [hin, setLIntegral_const, Real.volume_Ioo]
