@@ -1,0 +1,41 @@
+Resolving dependencies
+Building FeketeSphereChallenge
+⚠ [18399/18401] Replayed FeketeSphereChallenge
+warning: FeketeSphereChallenge.lean:379:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:407:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:434:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:439:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:443:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:473:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:502:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:532:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:564:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:572:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:579:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:608:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:637:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:644:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:649:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:654:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:662:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:669:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:676:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:705:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:712:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:722:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:729:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:757:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:762:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:767:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:772:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:777:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:782:8: declaration uses `sorry`
+warning: FeketeSphereChallenge.lean:788:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, FeketeSphere.theorem2_1, FeketeSphere.theorem2_3, FeketeSphere.theorem3_2_mz, FeketeSphere.theorem3_2_interpolating, FeketeSphere.theorem3_3, FeketeSphere.theorem3_3_sum, FeketeSphere.corollary3_4_mz, FeketeSphere.corollary3_4_interpolating, FeketeSphere.IsFeketeArray.isMZ_comp, FeketeSphere.IsFeketeArray.density_eq_one, FeketeSphere.IsFeketeArray.density_perturb, FeketeSphere.IsFeketeArray.exists_count_bounds, FeketeSphere.IsFeketeArray.tendsto_empirical_cap, FeketeSphere.dimPoly_eq, FeketeSphere.exists_isFeketeArray, FeketeSphere.IsFekete.exists_lagrange, FeketeSphere.isFekete_iff, FeketeSphere.IsFekete.pi_div_le_geoDist, FeketeSphere.exists_plancherelPolya, FeketeSphere.exists_integral_sq_jacobiPoly, FeketeSphere.exists_integral_rpow_weightedSum_le, FeketeSphere.tendsto_integral_of_tendsto_cap, FeketeSphere.fejesToth, FeketeSphere.kappa_bounds, FeketeSphere.mul_fejesTothBound_le, FeketeSphere.tendsto_mul_fejesTothBound, FeketeSphere.IsFekete.exists_geoDist_le, FeketeSphere.IsFeketeArray.exists_geoDist_le, FeketeSphere.mul_fejesTothBound_le_succ, FeketeSphere.IsInterpolating.uniformlySeparated, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from FeketeSphereChallenge
+Building FeketeSphereSolution
+Build completed successfully (19134 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, FeketeSphere.theorem2_1, FeketeSphere.theorem2_3, FeketeSphere.theorem3_2_mz, FeketeSphere.theorem3_2_interpolating, FeketeSphere.theorem3_3, FeketeSphere.theorem3_3_sum, FeketeSphere.corollary3_4_mz, FeketeSphere.corollary3_4_interpolating, FeketeSphere.IsFeketeArray.isMZ_comp, FeketeSphere.IsFeketeArray.density_eq_one, FeketeSphere.IsFeketeArray.density_perturb, FeketeSphere.IsFeketeArray.exists_count_bounds, FeketeSphere.IsFeketeArray.tendsto_empirical_cap, FeketeSphere.dimPoly_eq, FeketeSphere.exists_isFeketeArray, FeketeSphere.IsFekete.exists_lagrange, FeketeSphere.isFekete_iff, FeketeSphere.IsFekete.pi_div_le_geoDist, FeketeSphere.exists_plancherelPolya, FeketeSphere.exists_integral_sq_jacobiPoly, FeketeSphere.exists_integral_rpow_weightedSum_le, FeketeSphere.tendsto_integral_of_tendsto_cap, FeketeSphere.fejesToth, FeketeSphere.kappa_bounds, FeketeSphere.mul_fejesTothBound_le, FeketeSphere.tendsto_mul_fejesTothBound, FeketeSphere.IsFekete.exists_geoDist_le, FeketeSphere.IsFeketeArray.exists_geoDist_le, FeketeSphere.mul_fejesTothBound_le_succ, FeketeSphere.IsInterpolating.uniformlySeparated, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from FeketeSphereSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
