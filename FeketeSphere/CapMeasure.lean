@@ -11,19 +11,16 @@ public import TauCeti.Algebra.MvPolynomial.Degrees
 /-!
 # Isometries of the sphere and the measure of the caps (M02)
 
-The group of isometries is transitive and preserves `d(u, v)`, `σ` and `Π_L`. Hence the measure of a
-cap does not depend on its centre; by `FeketeSphere.exists_surface_cap_diff_le` it changes little
-when the radius does. The averaging lemmas `exists_le_card_mem_cap` and `exists_card_mem_cap_le`
-give, for a finite set of `n` points, caps of radius `r` with at least (at most) `n σ̃(B(r))` of
-them.
+The group of linear isometries of `ℝ^{d+1}` is transitive on `𝕊^d` and preserves the geodesic
+distance, the surface measure `σ` and the space `Π_L`. Hence the normalized measure `σ̃(B(u, r))`
+of a cap does not depend on its centre. It is comparable to `r^d`, and it is continuous in `r`,
+uniformly in the sense that it changes by a factor close to `1` when `r` does
+(`FeketeSphere.exists_surface_cap_diff_le`). The averaging lemmas `exists_le_card_mem_cap` and
+`exists_card_mem_cap_le` give, for a finite set of `n` points, an isometry after which a given cap
+of radius `r` has at least (at most) `n σ̃(B(r))` of them.
 
-## Implementation notes
-
-* SIMPLIFICATION: `exists_normSurface_cap_bounds` needs no separate case `2 < r ≤ 4`: the lower
-  bound uses the ball of radius `r / 2 ≤ 2`, the upper bound `exists_surface_ball_le`, which holds
-  for every radius.
-* `continuousAt_normSurface_cap` does not use the monotonicity of the measure of the caps:
-  `exists_normSurface_cap_le_mul` is applied in both directions.
+These are the facts on caps used in J. Marzo and J. Ortega-Cerdà, *Equidistribution of the Fekete
+points on the sphere*.
 -/
 
 @[expose] public noncomputable section
@@ -35,38 +32,44 @@ namespace FeketeSphere
 
 variable {d : ℕ}
 
+/-- The normalized surface measure `σ̃` is a probability measure. -/
 instance isProbabilityMeasure_normSurface (d : ℕ) : IsProbabilityMeasure (normSurface d) := by
-  have h0 : surface d univ ≠ 0 := Measure.measure_univ_ne_zero.2 (surface_ne_zero d)
-  constructor
-  rw [normSurface, smul_apply, smul_eq_mul,
-    ENNReal.inv_mul_cancel h0 (measure_ne_top _ _)]
+  have : NeZero (surface d) := ⟨surface_ne_zero d⟩
+  unfold normSurface
+  infer_instance
 
+/-- `σ̃(s) = σ(s) / σ(𝕊^d)`. -/
 theorem normSurface_real_eq (s : Set (Sph d)) :
     (normSurface d).real s = (surface d).real s / (surface d).real univ := by
-  simp [normSurface, measureReal_def, ENNReal.toReal_mul, ENNReal.toReal_inv, div_eq_inv_mul]
+  simp [normSurface, measureReal_def, div_eq_inv_mul]
 
+/-- The surface measure of the sphere is positive. -/
 theorem surface_real_univ_pos (d : ℕ) : 0 < (surface d).real univ := by
-  exact ENNReal.toReal_pos (Measure.measure_univ_ne_zero.2 (surface_ne_zero d))
-    (measure_ne_top _ _)
+  have : NeZero (surface d) := ⟨surface_ne_zero d⟩
+  exact measureReal_univ_pos
 
 /-- A linear isometry of `ℝ^{d+1}` acts on the sphere. -/
 def sphMap (T : EuclideanSpace ℝ (Fin (d + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (d + 1)))
     (u : Sph d) : Sph d := ⟨T u, by simp⟩
 
+/-- Isometries preserve the geodesic distance. -/
 theorem geoDist_sphMap (T : EuclideanSpace ℝ (Fin (d + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (d + 1)))
     (u v : Sph d) : geoDist (sphMap T u) (sphMap T v) = geoDist u v := by
   simp [geoDist, sphMap, LinearIsometryEquiv.inner_map_map]
 
+/-- The action of `T.symm` on the sphere is a left inverse of the action of `T`. -/
 theorem sphMap_symm_sphMap
     (T : EuclideanSpace ℝ (Fin (d + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (d + 1))) (u : Sph d) :
-    sphMap T.symm (sphMap T u) = u := by
-  exact Subtype.ext (T.symm_apply_apply _)
+    sphMap T.symm (sphMap T u) = u :=
+  Subtype.ext (T.symm_apply_apply _)
 
+/-- Isometries preserve the surface measure. -/
 theorem measurePreserving_sphMap
     (T : EuclideanSpace ℝ (Fin (d + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (d + 1))) :
-    MeasurePreserving (sphMap T) (surface d) (surface d) := by
-  exact measurePreserving_sphereMap T _ fun _ ↦ rfl
+    MeasurePreserving (sphMap T) (surface d) (surface d) :=
+  measurePreserving_sphereMap T _ fun _ ↦ rfl
 
+/-- `Π_L` is invariant under isometries: if `Q ∈ Π_L` then `Q ∘ T ∈ Π_L`. -/
 theorem exists_mem_polySpace_sphMap
     (T : EuclideanSpace ℝ (Fin (d + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (d + 1))) {L : ℕ}
     {Q : C(Sph d, ℂ)} (hQ : Q ∈ polySpace d L) :
@@ -119,14 +122,16 @@ theorem normSurface_cap_eq (u v : Sph d) (r : ℝ) :
     (measurePreserving_sphMap T).measure_preimage
       (isOpen_cap _ _).measurableSet.nullMeasurableSet, ← measureReal_def]
 
+/-- A cap of positive radius has positive measure. -/
 theorem normSurface_cap_pos (u : Sph d) {r : ℝ} (hr : 0 < r) :
     0 < (normSurface d).real (cap u r) := by
   rw [normSurface_real_eq]
   exact div_pos (ENNReal.toReal_pos (surface_cap_ne_zero u hr) (measure_ne_top _ _))
     (surface_real_univ_pos d)
 
-theorem cap_eq_univ (u : Sph d) {r : ℝ} (hr : Real.pi < r) : cap u r = univ := by
-  exact eq_univ_of_forall fun w ↦ (geoDist_le_pi u w).trans_lt hr
+/-- A cap of radius larger than `π` is the whole sphere. -/
+theorem cap_eq_univ (u : Sph d) {r : ℝ} (hr : Real.pi < r) : cap u r = univ :=
+  eq_univ_of_forall fun w ↦ (geoDist_le_pi u w).trans_lt hr
 
 /-- `σ̃(B(u, r)) ≃ r^d`. -/
 theorem exists_normSurface_cap_bounds (hd : 1 ≤ d) : ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
@@ -231,6 +236,11 @@ private theorem natCard_sphMap_mem_cap {n : ℕ} (w : Fin n → Sph d) (r : ℝ)
   change geoDist (sphMap T v) (sphMap T (w j)) < r ↔ geoDist v (w j) < r
   rw [geoDist_sphMap]
 
+private theorem integrable_natCard_mem_cap {n : ℕ} (w : Fin n → Sph d) (r : ℝ) :
+    Integrable (fun u ↦ (Nat.card {j // w j ∈ cap u r} : ℝ)) (normSurface d) := by
+  simp only [natCard_mem_cap]
+  exact integrable_finsetSum _ fun j _ ↦ integrable_indicator_cap (w j) r
+
 /-- Averages over the centre of a cap: `∫ #{j | w_j ∈ B(u, r)} dσ̃(u) = n σ̃(B(r))`. -/
 theorem integral_card_mem_cap {n : ℕ} (w : Fin n → Sph d) (r : ℝ) (v : Sph d) :
     ∫ u, (Nat.card {j // w j ∈ cap u r} : ℝ) ∂(normSurface d) =
@@ -246,10 +256,7 @@ theorem integral_card_mem_cap {n : ℕ} (w : Fin n → Sph d) (r : ℝ) (v : Sph
 theorem exists_le_card_mem_cap {n : ℕ} (w : Fin n → Sph d) (u : Sph d) (r : ℝ) :
     ∃ T : EuclideanSpace ℝ (Fin (d + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (d + 1)),
       n * (normSurface d).real (cap u r) ≤ Nat.card {j // sphMap T (w j) ∈ cap u r} := by
-  have hint : Integrable (fun v ↦ (Nat.card {j // w j ∈ cap v r} : ℝ)) (normSurface d) := by
-    simp only [natCard_mem_cap]
-    exact integrable_finsetSum _ fun j _ ↦ integrable_indicator_cap (w j) r
-  obtain ⟨v, hv⟩ := exists_integral_le hint
+  obtain ⟨v, hv⟩ := exists_integral_le (integrable_natCard_mem_cap w r)
   rw [integral_card_mem_cap w r u] at hv
   obtain ⟨T, rfl⟩ := exists_sphMap_eq v u
   exact ⟨T, by rwa [natCard_sphMap_mem_cap]⟩
@@ -258,10 +265,7 @@ theorem exists_le_card_mem_cap {n : ℕ} (w : Fin n → Sph d) (u : Sph d) (r : 
 theorem exists_card_mem_cap_le {n : ℕ} (w : Fin n → Sph d) (u : Sph d) (r : ℝ) :
     ∃ T : EuclideanSpace ℝ (Fin (d + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (d + 1)),
       (Nat.card {j // sphMap T (w j) ∈ cap u r} : ℝ) ≤ n * (normSurface d).real (cap u r) := by
-  have hint : Integrable (fun v ↦ (Nat.card {j // w j ∈ cap v r} : ℝ)) (normSurface d) := by
-    simp only [natCard_mem_cap]
-    exact integrable_finsetSum _ fun j _ ↦ integrable_indicator_cap (w j) r
-  obtain ⟨v, hv⟩ := exists_le_integral hint
+  obtain ⟨v, hv⟩ := exists_le_integral (integrable_natCard_mem_cap w r)
   rw [integral_card_mem_cap w r u] at hv
   obtain ⟨T, rfl⟩ := exists_sphMap_eq v u
   exact ⟨T, by rwa [natCard_sphMap_mem_cap]⟩

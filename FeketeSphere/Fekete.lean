@@ -10,16 +10,15 @@ public import FeketeSphere.Separated
 /-!
 # Fekete points and Lagrange polynomials (M04)
 
-Existence of Fekete points, independence of the basis, the Lagrange polynomials `ℓ_i`, `|ℓ_i| ≤ 1`,
-and the bound `π_L` for the norm of the Lagrange interpolation operator (p. 516 of the paper).
+Fekete points of degree `L` exist and they are `π_L` in number. The property does not depend on
+the basis of `Π_L` and it is invariant under isometries. The Lagrange polynomials `ℓ_i` of a set of
+Fekete points belong to `Π_L`, interpolate, and satisfy `|ℓ_i| ≤ 1`; hence the Lagrange
+interpolation operator has norm at most `π_L` (p. 516 of J. Marzo and J. Ortega-Cerdà,
+*Equidistribution of the Fekete points on the sphere*).
 
-## Implementation notes
-
-* The determinant of the values of any `n` elements of `Π_L` is a constant multiple of `Δ`. This
-  one fact gives the change of basis and the invariance by isometries.
-* SIMPLIFICATION: in `IsFekete.comp_sphMap` no transported basis is built, and it is not needed that
-  the constant `a` in `Δ(T x) = a Δ(x)` is different from `0`.
-* The points where `Δ ≠ 0` are found among the vectors `(b_i(u))_i` of `ℂⁿ`, which span `ℂⁿ`.
+The determinant of the values of any `n` elements of `Π_L` is a constant multiple of the
+Vandermonde determinant `Δ` of a basis; this gives both the change of basis and the invariance by
+isometries. Existence is by compactness.
 -/
 
 @[expose] public noncomputable section
@@ -54,9 +53,10 @@ private theorem exists_det_eq_mul_vandermonde (b : Basis (Fin n) ℂ (polySpace 
   conv_lhs => rw [← b.sum_repr (q i)]
   exact coe_sum_smul_apply _ _ _
 
-/-- There are points where `Δ` is not zero: the vectors `(b_i(u))_i`, `u ∈ 𝕊^d`, span `ℂⁿ`. -/
-private theorem exists_det_ne_zero (b : Basis (Fin n) ℂ (polySpace d L)) :
+/-- There are points where `Δ` is not zero. -/
+theorem exists_vandermonde_ne_zero (b : Basis (Fin n) ℂ (polySpace d L)) :
     ∃ x, vandermonde b x ≠ 0 := by
+  -- the vectors `(b_i(u))_i`, `u ∈ 𝕊^d`, span `ℂⁿ`
   set e : Sph d → (Fin n → ℂ) := fun u i ↦ (b i : C(Sph d, ℂ)) u
   have htop : Submodule.span ℂ (range e) = ⊤ := by
     by_contra hne
@@ -98,7 +98,7 @@ theorem exists_vandermonde_eq (b b' : Basis (Fin n) ℂ (polySpace d L)) :
     ∃ c : ℂ, c ≠ 0 ∧ ∀ x, vandermonde b' x = c * vandermonde b x := by
   obtain ⟨c, hc⟩ := exists_det_eq_mul_vandermonde b b'
   refine ⟨c, fun h0 ↦ ?_, hc⟩
-  obtain ⟨x, hx⟩ := exists_det_ne_zero b'
+  obtain ⟨x, hx⟩ := exists_vandermonde_ne_zero b'
   refine hx ?_
   rw [vandermonde, hc x, h0, zero_mul]
 
@@ -110,11 +110,6 @@ theorem isFekete_iff {z : Fin n → Sph d} (b : Basis (Fin n) ℂ (polySpace d L
   rw [hc, hc, norm_mul, norm_mul]
   gcongr
   exact h x
-
-/-- There are points where `Δ` is not zero. -/
-theorem exists_vandermonde_ne_zero (b : Basis (Fin n) ℂ (polySpace d L)) :
-    ∃ x, vandermonde b x ≠ 0 := by
-  exact exists_det_ne_zero b
 
 /-- `Δ` is not zero at Fekete points. -/
 theorem IsFekete.vandermonde_ne_zero {z : Fin n → Sph d} (h : IsFekete L z)
@@ -189,6 +184,7 @@ private theorem vandermonde_update (b : Basis (Fin n) ℂ (polySpace d L)) (z : 
   · simp
   · simp [hj]
 
+/-- The Lagrange function `ℓ_i` is a polynomial of `Π_L`. -/
 theorem exists_mem_polySpace_lagrange (b : Basis (Fin n) ℂ (polySpace d L)) (z : Fin n → Sph d)
     (i : Fin n) : ∃ Q ∈ polySpace d L, ∀ u, Q u = lagrange b z i u := by
   set M : Matrix (Fin n) (Fin n) ℂ := Matrix.of fun k j ↦ (b k : C(Sph d, ℂ)) (z j) with hM
@@ -198,6 +194,7 @@ theorem exists_mem_polySpace_lagrange (b : Basis (Fin n) ℂ (polySpace d L)) (z
   rw [hQ, Submodule.coe_smul, smul_apply, coe_sum_smul_apply, smul_eq_mul]
   rfl
 
+/-- `ℓ_i(z_j) = δ_ij`, if `Δ(z) ≠ 0`. -/
 theorem lagrange_apply (b : Basis (Fin n) ℂ (polySpace d L)) {z : Fin n → Sph d}
     (hz : vandermonde b z ≠ 0) (i j : Fin n) :
     lagrange b z i (z j) = if i = j then 1 else 0 := by

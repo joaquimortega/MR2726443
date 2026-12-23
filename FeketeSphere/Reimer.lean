@@ -10,13 +10,14 @@ public import FeketeSphere.Fekete
 /-!
 # Separation of Fekete points (M05)
 
-Reimer's bound `π / (2L) ≤ d(z_i, z_j)`, quoted in the paper (p. 516), from the inequality of
-Bernstein and Szegő `f'² + L² f² ≤ L² M²` for real trigonometric polynomials (M. Riesz).
+Reimer's bound `π / (2L) ≤ d(z_i, z_j)` for two different points of a set of Fekete points of
+degree `L ≥ 1`, quoted by J. Marzo and J. Ortega-Cerdà, *Equidistribution of the Fekete points on
+the sphere* (p. 516).
 
-## Implementation notes
-
-* The inequality for algebraic polynomials is proved with `β = αM`, `‖β‖ > M`, and `M + ε`,
-  `ε → 0`; thus the case `M = 0` is not separate.
+It follows from the inequality of Bernstein and Szegő `f'² + L² f² ≤ L² M²` for real trigonometric
+polynomials `f` of degree `L` with `|f| ≤ M` (M. Riesz), applied to the Lagrange polynomial `ℓ_i`
+along the great circle through `z_i` and `z_j`. The inequality is deduced from
+`|q'(z)| + |N q(z) - z q'(z)| ≤ N M` on the unit circle, for polynomials `q` of degree `N`.
 -/
 
 @[expose] public noncomputable section
@@ -28,82 +29,91 @@ namespace FeketeSphere
 
 variable {d L n : ℕ}
 
+/-- If `P` has degree at most `N` and no zeros in the closed unit disc, then
+`Re (z P'(z) / P(z)) ≤ N / 2` on the unit circle. -/
+private theorem re_mul_derivative_div_le {N : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤ N)
+    (hroot : ∀ w : ℂ, ‖w‖ ≤ 1 → P.eval w ≠ 0) {z : ℂ} (hz : ‖z‖ = 1) :
+    (z * (P.derivative.eval z / P.eval z)).re ≤ N / 2 := by
+  have hsum := (IsAlgClosed.splits P).eval_derivative_div_eval_of_ne_zero (hroot z hz.le)
+  rw [hsum, ← Multiset.sum_map_mul_left]
+  have h1 : (Multiset.map (fun a ↦ z * (1 / (z - a))) P.roots).sum.re =
+      (Multiset.map (fun a ↦ (z * (1 / (z - a))).re) P.roots).sum := by
+    have := map_multiset_sum Complex.reCLM (Multiset.map (fun a ↦ z * (1 / (z - a))) P.roots)
+    rw [Multiset.map_map] at this
+    exact this
+  rw [h1]
+  have h2 : (Multiset.map (fun a ↦ (z * (1 / (z - a))).re) P.roots).sum ≤
+      Multiset.card (Multiset.map (fun a ↦ (z * (1 / (z - a))).re) P.roots) • (1 / 2 : ℝ) := by
+    refine Multiset.sum_le_card_nsmul _ _ fun x hx ↦ ?_
+    obtain ⟨a, ha, rfl⟩ := Multiset.mem_map.1 hx
+    have ha1 : 1 < ‖a‖ := by
+      by_contra h
+      exact hroot a (not_lt.1 h) (Polynomial.isRoot_of_mem_roots ha)
+    have hne : z - a ≠ 0 := by
+      intro h
+      rw [sub_eq_zero] at h
+      rw [← h, hz] at ha1
+      exact lt_irrefl _ ha1
+    have hs1 : z.re * z.re + z.im * z.im = 1 := by
+      rw [← Complex.normSq_apply, ← Complex.sq_norm, hz, one_pow]
+    have hs2 : 1 < a.re * a.re + a.im * a.im := by
+      rw [← Complex.normSq_apply, ← Complex.sq_norm]
+      exact one_lt_pow₀ ha1 two_ne_zero
+    have hpos : 0 < Complex.normSq (z - a) := Complex.normSq_pos.2 hne
+    rw [mul_one_div, Complex.div_re, ← add_div, div_le_iff₀ hpos, Complex.normSq_apply,
+      Complex.sub_re, Complex.sub_im]
+    nlinarith
+  refine h2.trans ?_
+  rw [Multiset.card_map, nsmul_eq_mul]
+  have h3 : (Multiset.card P.roots : ℝ) ≤ N := by exact_mod_cast (P.card_roots').trans hP
+  linarith
+
+/-- If `q` has degree at most `N`, `|q| ≤ M` on the closed unit disc and `|β| > M`, then
+`|q'(z)| ≤ |N q(z) - z q'(z) - N β|` on the unit circle. -/
+private theorem norm_eval_derivative_le_norm_sub {N : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ N) {M : ℝ}
+    (hdisc : ∀ w : ℂ, ‖w‖ ≤ 1 → ‖q.eval w‖ ≤ M) {β : ℂ} (hβ : M < ‖β‖) {z : ℂ}
+    (hz : ‖z‖ = 1) :
+    ‖q.derivative.eval z‖ ≤ ‖N * q.eval z - z * q.derivative.eval z - N * β‖ := by
+  set P : ℂ[X] := q - .C β with hP
+  have hroot : ∀ w : ℂ, ‖w‖ ≤ 1 → P.eval w ≠ 0 := by
+    intro w hw h0
+    have : q.eval w = β := by simpa [hP, sub_eq_zero] using h0
+    have h1 := hdisc w hw
+    rw [this] at h1
+    linarith
+  have hPz := hroot z hz.le
+  have hderiv : P.derivative = q.derivative := by simp [hP]
+  have hdeg : P.natDegree ≤ N := (Polynomial.natDegree_sub_le _ _).trans (by simpa using hq)
+  set w : ℂ := z * (P.derivative.eval z / P.eval z) with hw
+  have hwN : ‖w‖ ≤ ‖(N : ℂ) - w‖ := by
+    have hre : w.re ≤ N / 2 := re_mul_derivative_div_le hdeg hroot hz
+    have hN : (0 : ℝ) ≤ N := Nat.cast_nonneg N
+    refine le_of_sq_le_sq ?_ (norm_nonneg _)
+    rw [Complex.sq_norm, Complex.sq_norm, Complex.normSq_apply, Complex.normSq_apply]
+    simp only [Complex.sub_re, Complex.sub_im, Complex.natCast_re, Complex.natCast_im]
+    nlinarith [mul_nonneg hN (show (0 : ℝ) ≤ N - 2 * w.re by linarith)]
+  have e1 : w * P.eval z = z * q.derivative.eval z := by rw [hw, ← hderiv]; field_simp
+  have e2 : ((N : ℂ) - w) * P.eval z =
+      N * q.eval z - z * q.derivative.eval z - N * β := by
+    rw [sub_mul, e1, hP, Polynomial.eval_sub, Polynomial.eval_C]
+    ring
+  calc ‖q.derivative.eval z‖ = ‖w * P.eval z‖ := by rw [e1, norm_mul, hz, one_mul]
+    _ ≤ ‖((N : ℂ) - w) * P.eval z‖ := by rw [norm_mul, norm_mul ((N : ℂ) - w)]; gcongr
+    _ = _ := by rw [e2]
+
 /-- If a polynomial `q` of degree at most `N` is bounded by `M` on the unit circle, then
 `|q'(z)| + |N q(z) - z q'(z)| ≤ N M` there. -/
 theorem norm_eval_derivative_add_le {N : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ N) {M : ℝ}
     (hM : ∀ z : ℂ, ‖z‖ = 1 → ‖q.eval z‖ ≤ M) {z : ℂ} (hz : ‖z‖ = 1) :
     ‖q.derivative.eval z‖ + ‖N * q.eval z - z * q.derivative.eval z‖ ≤ N * M := by
-  have hdisc : ∀ w : ℂ, ‖w‖ ≤ 1 → ‖q.eval w‖ ≤ M := by
-    intro w hw
-    refine Complex.norm_le_of_forall_mem_frontier_norm_le (U := ball (0 : ℂ) 1)
-      isBounded_ball q.differentiable.diffContOnCl (fun x hx ↦ hM x ?_) ?_
-    · rw [frontier_ball _ one_ne_zero] at hx; simpa using hx
-    · rw [closure_ball _ one_ne_zero]; simpa using hw
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 1 (by simp))
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 1 norm_one)
   set X : ℂ := N * q.eval z - z * q.derivative.eval z with hX
-  -- the inequality for every α with |α| M' , M' > M
-  have key : ∀ β : ℂ, M < ‖β‖ → ‖q.derivative.eval z‖ ≤ ‖X - N * β‖ := by
-    intro β hβ
-    set P : ℂ[X] := q - .C β with hP
-    have hroot : ∀ w : ℂ, ‖w‖ ≤ 1 → P.eval w ≠ 0 := by
-      intro w hw h0
-      have : q.eval w = β := by simpa [hP, sub_eq_zero] using h0
-      have h1 := hdisc w hw
-      rw [this] at h1
-      linarith
-    have hPz := hroot z hz.le
-    have hderiv : P.derivative = q.derivative := by simp [hP]
-    have hdeg : P.natDegree ≤ N :=
-      (Polynomial.natDegree_sub_le _ _).trans (by simpa using hq)
-    have hsum := (IsAlgClosed.splits P).eval_derivative_div_eval_of_ne_zero hPz
-    have hre : (z * (P.derivative.eval z / P.eval z)).re ≤ N / 2 := by
-      rw [hsum, ← Multiset.sum_map_mul_left]
-      have h1 : (Multiset.map (fun a ↦ z * (1 / (z - a))) P.roots).sum.re =
-          (Multiset.map (fun a ↦ (z * (1 / (z - a))).re) P.roots).sum := by
-        have := map_multiset_sum Complex.reCLM (Multiset.map (fun a ↦ z * (1 / (z - a))) P.roots)
-        rw [Multiset.map_map] at this
-        exact this
-      rw [h1]
-      have h2 : (Multiset.map (fun a ↦ (z * (1 / (z - a))).re) P.roots).sum ≤
-          Multiset.card (Multiset.map (fun a ↦ (z * (1 / (z - a))).re) P.roots) • (1 / 2 : ℝ) := by
-        refine Multiset.sum_le_card_nsmul _ _ ?_
-        intro x hx
-        obtain ⟨a, ha, rfl⟩ := Multiset.mem_map.1 hx
-        have ha1 : 1 < ‖a‖ := by
-          by_contra h
-          exact hroot a (not_lt.1 h) (Polynomial.isRoot_of_mem_roots ha)
-        have hne : z - a ≠ 0 := by
-          intro h; rw [sub_eq_zero] at h; rw [← h, hz] at ha1; exact lt_irrefl _ ha1
-        have hs1 : z.re ^ 2 + z.im ^ 2 = 1 := by
-          have := Complex.sq_norm z; rw [hz, Complex.normSq_apply] at this; nlinarith
-        have hs2 : 1 < a.re ^ 2 + a.im ^ 2 := by
-          have := Complex.sq_norm a; rw [Complex.normSq_apply] at this; nlinarith
-        have hpos : 0 < Complex.normSq (z - a) := Complex.normSq_pos.2 hne
-        rw [mul_one_div, Complex.div_re, ← add_div, div_le_iff₀ hpos]
-        rw [Complex.normSq_apply] at *
-        simp only [Complex.sub_re, Complex.sub_im] at *
-        nlinarith
-      refine h2.trans ?_
-      rw [Multiset.card_map, nsmul_eq_mul]
-      have h3 : (Multiset.card P.roots : ℝ) ≤ N := by exact_mod_cast (P.card_roots').trans hdeg
-      linarith
-    set w : ℂ := z * (P.derivative.eval z / P.eval z) with hw
-    have hwN : ‖w‖ ≤ ‖(N : ℂ) - w‖ := by
-      have hN : (0 : ℝ) ≤ N := Nat.cast_nonneg N
-      refine le_of_sq_le_sq ?_ (norm_nonneg _)
-      rw [Complex.sq_norm, Complex.sq_norm, Complex.normSq_apply, Complex.normSq_apply]
-      simp only [Complex.sub_re, Complex.sub_im, Complex.natCast_re, Complex.natCast_im]
-      nlinarith [mul_nonneg hN (show (0 : ℝ) ≤ N - 2 * w.re by linarith)]
-    have e1 : w * P.eval z = z * q.derivative.eval z := by rw [hw, ← hderiv]; field_simp
-    have e2 : ((N : ℂ) - w) * P.eval z = X - N * β := by
-      rw [sub_mul, e1, hX, hP]; simp; ring
-    calc ‖q.derivative.eval z‖ = ‖w * P.eval z‖ := by rw [e1, norm_mul, hz, one_mul]
-      _ ≤ ‖((N : ℂ) - w) * P.eval z‖ := by rw [norm_mul, norm_mul ((N : ℂ) - w)]; gcongr
-      _ = _ := by rw [e2]
+  have key : ∀ β : ℂ, M < ‖β‖ → ‖q.derivative.eval z‖ ≤ ‖X - N * β‖ := fun β hβ ↦
+    norm_eval_derivative_le_norm_sub hq (fun _ ↦ norm_eval_le_of_norm_le_one hM) hβ hz
   rcases Nat.eq_zero_or_pos N with rfl | hN
-  · rw [hX, Polynomial.derivative_of_natDegree_zero (by omega)]; simp
+  · simp [hX, Polynomial.derivative_of_natDegree_zero (Nat.le_zero.1 hq)]
   have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-  -- choose β = t • direction of X, t > M, t → M
+  -- choose `β` of modulus `M + ε` in the direction of `X`
   have hall : ∀ ε : ℝ, 0 < ε → ‖q.derivative.eval z‖ + ‖X‖ ≤ N * (M + ε) := by
     intro ε hε
     by_cases hc : ‖X‖ ≤ N * (M + ε)
@@ -156,21 +166,11 @@ theorem IsTrig.deriv_sq_add_le {f : ℝ → ℝ} (hf : IsTrig L fun t ↦ (f t :
   set z : ℂ := Complex.exp (t * Complex.I)
   set e : ℂ := Complex.exp (-(L * t * Complex.I)) with hedef
   have hz : ‖z‖ = 1 := Complex.norm_exp_ofReal_mul_I t
-  -- derivative
-  have h1 : HasDerivAt (fun w : ℂ ↦ Complex.exp (-(L * w * Complex.I)))
-      (e * -(L * Complex.I)) t := by
-    have := (((hasDerivAt_id (t : ℂ)).const_mul (L : ℂ)).mul_const Complex.I).neg.cexp
-    simpa using this
-  have h2 : HasDerivAt (fun w : ℂ ↦ Complex.exp (w * Complex.I)) (z * Complex.I) t := by
-    have := ((hasDerivAt_id (t : ℂ)).mul_const Complex.I).cexp
-    simpa using this
-  have h3 := (h1.mul ((q.hasDerivAt z).comp (t : ℂ) h2)).comp_ofReal
   have h4 : HasDerivAt (fun s : ℝ ↦ (f s : ℂ)) ((deriv f t : ℝ) : ℂ) t :=
     (hd t).hasDerivAt.ofReal_comp
-  have h5 : ((deriv f t : ℝ) : ℂ) = e * -(L * Complex.I) * q.eval z +
-      e * (q.derivative.eval z * (z * Complex.I)) := by
-    refine h4.unique (h3.congr_of_eventuallyEq (Eventually.of_forall fun s ↦ ?_))
-    exact hfq s
+  have h5 : ((deriv f t : ℝ) : ℂ) = -(L * Complex.I) * (e * q.eval z) +
+      e * (q.derivative.eval z * (z * Complex.I)) :=
+    h4.unique ((hasDerivAt_exp_mul_eval L q t).congr_of_eventuallyEq (Eventually.of_forall hfq))
   have hft : (f t : ℂ) = e * q.eval z := hfq t
   have a1 : e * (z * q.derivative.eval z) = L * f t - Complex.I * ((deriv f t : ℝ) : ℂ) := by
     rw [h5, hft]
@@ -186,10 +186,18 @@ theorem IsTrig.deriv_sq_add_le {f : ℝ → ℝ} (hf : IsTrig L fun t ↦ (f t :
     rw [← a2, norm_mul, hedef, hexp, one_mul]
   have c1 : ‖(L * f t - Complex.I * ((deriv f t : ℝ) : ℂ) : ℂ)‖
       = √(deriv f t ^ 2 + L ^ 2 * f t ^ 2) := by
-    rw [Complex.norm_def, Complex.normSq_apply]; congr 1; simp; ring
+    rw [Complex.norm_def, Complex.normSq_apply]
+    congr 1
+    simp only [Complex.sub_re, Complex.sub_im, Complex.mul_re, Complex.mul_im, Complex.I_re,
+      Complex.I_im, Complex.natCast_re, Complex.natCast_im, Complex.ofReal_re, Complex.ofReal_im]
+    ring
   have c2 : ‖(L * f t + Complex.I * ((deriv f t : ℝ) : ℂ) : ℂ)‖
       = √(deriv f t ^ 2 + L ^ 2 * f t ^ 2) := by
-    rw [Complex.norm_def, Complex.normSq_apply]; congr 1; simp; ring
+    rw [Complex.norm_def, Complex.normSq_apply]
+    congr 1
+    simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.I_re,
+      Complex.I_im, Complex.natCast_re, Complex.natCast_im, Complex.ofReal_re, Complex.ofReal_im]
+    ring
   rw [b1, b2, c1, c2] at key
   push_cast at key
   have hs := Real.sq_sqrt (show 0 ≤ deriv f t ^ 2 + L ^ 2 * f t ^ 2 by positivity)
@@ -203,9 +211,7 @@ theorem IsTrig.deriv_sq_add_le {f : ℝ → ℝ} (hf : IsTrig L fun t ↦ (f t :
 theorem IsTrig.pi_div_two_le_of_eq_zero {f : ℝ → ℝ} (hf : IsTrig L fun t ↦ (f t : ℂ))
     (hM : ∀ t, |f t| ≤ 1) (h0 : f 0 = 1) {t : ℝ} (ht : 0 ≤ t) (hft : f t = 0) :
     Real.pi / 2 ≤ L * t := by
-  have hd : Differentiable ℝ f := by
-    have := Complex.reCLM.differentiable.comp hf.differentiable
-    exact this
+  have hd : Differentiable ℝ f := Complex.reCLM.differentiable.comp hf.differentiable
   have hBS : ∀ s, |deriv f s| ≤ L * √(1 - f s ^ 2) := by
     intro s
     have h := hf.deriv_sq_add_le hM s
@@ -269,7 +275,9 @@ private theorem isTrig_re {F : ℝ → ℂ} (hF : IsTrig L F) : IsTrig L fun t �
       rw [mul_comm (starRingEnd ℂ _) (z ^ (2 * L)), ← mul_assoc, hz, ← Complex.exp_natCast_mul,
         ← Complex.exp_add]
       congr 2
-      simp; ring
+      simp only [map_neg, map_mul, map_natCast, Complex.conj_ofReal, Complex.conj_I]
+      push_cast
+      ring
   have h := (IsTrig.const 0 (1 / 2 : ℂ)).mul (hF.add hconj)
   rw [zero_add] at h
   convert h using 1
