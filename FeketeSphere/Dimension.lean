@@ -11,41 +11,38 @@ public import TauCeti.Analysis.MvPolynomial.Sphere
 /-!
 # The dimension of `Π_L` (M01)
 
-`π_L = (d + 2L)/d · C(d + L - 1, L) ≃ L^d` (p. 513 of the paper), and `π_{m(L)} / π_L → t^d` when
-`m(L)/L → t`.
+`Π_L` is finite dimensional, and `π_L = dim Π_L` is `(d + 2L)/d · C(d + L - 1, L) ≃ L^d`
+(p. 513 of J. Marzo and J. Ortega-Cerdà, *Equidistribution of Fekete points on the sphere*).
 
-## Implementation notes
-
-* SIMPLIFICATION: `finrank_harmonicSpace` uses
-  `MvPolynomial.finrank_range_harmonicSphereRestriction` of Tau Ceti, and `dimPoly_eq` uses the
-  factorial formula for `dim H_L` in `d + 2` variables
-  (`MvPolynomial.finrank_harmonicSubmodule_mul`) instead of a sum of binomial coefficients.
-  Both are the shorter routes offered in the blueprint.
-* NOTEBOOK: p. 513 has `π_L ≃ L^d`; this needs `L ≥ 1`. With `L = 0` allowed, as in
-  `exists_dimPoly_bounds`, the comparison is with `(L + 1)^d`.
+The proof writes `Π_L` as the orthogonal sum of the spaces of spherical harmonics of degree at most
+`L`, whose dimensions are known in Tau Ceti. From the formula we obtain two-sided bounds by
+`(L + 1)^d`, the limit `π_L / L^d → 2 / d!`, and `π_{m(L)} / π_L → t^d` when `m(L)/L → t`.
 -/
 
 @[expose] public noncomputable section
 
-open MeasureTheory Metric Set Filter Module
+open MeasureTheory Set Filter Module
 open scoped Topology
 
 namespace FeketeSphere
 
 variable {d : ℕ}
 
+/-- `Π_L` is finite dimensional. -/
 instance finiteDimensional_polySpace (d L : ℕ) : FiniteDimensional ℂ (polySpace d L) := by
   unfold polySpace
   infer_instance
 
+/-- `π_L > 0`: the constants belong to `Π_L`. -/
 theorem dimPoly_pos (d L : ℕ) : 0 < dimPoly d L := by
   refine Submodule.one_le_finrank_iff.2 fun h ↦ ?_
   have h1 := h ▸ one_mem_polySpace (d := d) L
   obtain ⟨u⟩ := nonempty_sph d
   exact one_ne_zero (congrArg (fun Q : C(Sph d, ℂ) ↦ Q u) ((Submodule.mem_bot ℂ).1 h1))
 
-theorem dimPoly_mono (d : ℕ) : Monotone (dimPoly d) := by
-  exact fun L M h ↦ Submodule.finrank_mono (polySpace_mono h)
+/-- `π_L` is nondecreasing in `L`. -/
+theorem dimPoly_mono (d : ℕ) : Monotone (dimPoly d) :=
+  fun _ _ h ↦ Submodule.finrank_mono (polySpace_mono h)
 
 /-- `π_0 = 1`. -/
 theorem dimPoly_zero (d : ℕ) : dimPoly d 0 = 1 := by
@@ -86,8 +83,10 @@ private theorem finiteDimensional_harmonicSpace (d l : ℕ) :
     exact le_iSup₂_of_le l le_rfl le_rfl
   exact Submodule.finiteDimensional_of_le h
 
-private theorem integrable_surface (f : C(Sph d, ℂ)) : Integrable f (surface d) :=
-  (map_continuous f).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+/-- A continuous function on the sphere is integrable for the surface measure. -/
+theorem integrable_surface {E : Type*} [NormedAddCommGroup E] {f : Sph d → E}
+    (hf : Continuous f) : Integrable f (surface d) :=
+  hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
 
 private theorem star_mem_harmonicSpace {l : ℕ} {Q : C(Sph d, ℂ)} (hQ : Q ∈ harmonicSpace d l) :
     star Q ∈ harmonicSpace d l := by
@@ -109,7 +108,8 @@ private theorem polySpace_inf_harmonicSpace (hd : 1 ≤ d) (L : ℕ) :
     { toFun := fun P ↦ ∫ u, (P * star Q) u ∂(surface d)
       map_add' := fun P R ↦ by
         rw [add_mul]
-        exact integral_add (integrable_surface _) (integrable_surface _)
+        exact integral_add (integrable_surface (map_continuous _))
+          (integrable_surface (map_continuous _))
       map_smul' := fun c P ↦ by
         rw [smul_mul_assoc]
         exact integral_smul c _ }
@@ -134,15 +134,10 @@ private theorem polySpace_inf_harmonicSpace (hd : 1 ≤ d) (L : ℕ) :
     exact Complex.ofReal_eq_zero.1 (integral_ofReal.symm.trans h0)
   have h2 : (fun u ↦ ‖Q u‖ ^ 2) =ᵐ[surface d] 0 :=
     (integral_eq_zero_iff_of_nonneg (fun u ↦ sq_nonneg _)
-      (((map_continuous Q).norm.pow 2).integrable_of_hasCompactSupport
-        (HasCompactSupport.of_compactSpace _))).1 h1
-  ext u
-  by_contra hu
-  have hopen : IsOpen {v | Q v ≠ 0} := isOpen_ne.preimage (map_continuous Q)
-  obtain ⟨ε, hε, hsub⟩ := Metric.isOpen_iff.1 hopen u hu
-  refine surface_cap_ne_zero u hε (measure_mono_null ((cap_subset_ball u ε).trans hsub) ?_)
-  refine measure_mono_null (fun v hv ↦ ?_) (ae_iff.1 h2)
-  simpa using hv
+      (integrable_surface ((map_continuous Q).norm.pow 2))).1 h1
+  have h3 : (fun u ↦ ‖Q u‖ ^ 2) = 0 :=
+    (((map_continuous Q).norm.pow 2).ae_eq_iff_eq (surface d) continuous_const).1 h2
+  exact ContinuousMap.ext fun u ↦ by simpa using congrFun h3 u
 
 /-- `π_L` is the sum of the dimensions of the spaces of spherical harmonics of degree at most
 `L`. -/
@@ -167,7 +162,7 @@ theorem dimPoly_eq (hd : 1 ≤ d) (L : ℕ) :
     (dimPoly d L : ℝ) = (d + 2 * L) / d * ((d + L - 1).choose L : ℝ) := by
   have h := MvPolynomial.finrank_harmonicSubmodule_succ (K := ℂ) (m := d + 1) (by omega) L
   have h2 := MvPolynomial.finrank_harmonicSubmodule_mul (σ := Fin (d + 1 + 1)) (K := ℂ)
-    (by simp; omega) L
+    (by rw [Fintype.card_fin]; omega) L
   rw [h] at h2
   have h3 : dimPoly d L = ∑ k ∈ Finset.range (L + 1),
       finrank ℂ (MvPolynomial.harmonicSubmodule (Fin (d + 1)) ℂ k) := by
