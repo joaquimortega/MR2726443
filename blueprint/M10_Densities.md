@@ -11,3 +11,12 @@
    `D⁻(𝒵) ≥ (1+ε)^{-d}`; `ε→0`. (*The paper uses only `m_0`, which skips integers.*) Upper: `[(1-ε)L]` takes all integer values (the increments are 0 or 1), it is interpolating (Theorem 2.3), so `D⁺(𝒵) ≤ (1-ε)^{-d}`. Finally `D⁻ ≤ D⁺`.
 6. **`exists_count_bounds`** (the inequalities for all `L`). The set `𝒵(L)` satisfies the hypotheses of `exists_le_count` (M09.3, `N=L`, `k=[ηL]`, `L ≤ K(k+1)`) and of `exists_count_le` (M09.2, separation 1) for all `L`; so the inequalities hold for `L ≥ L₀`, `r=α/L`, `α ≥ A`. If moreover `α ≥ 4L₀`, for `1 ≤ L < L₀` the cap is the whole sphere, `count = π_L`, `σ̃ = 1`.
 7. **`density_perturb`**: 3 with `a=1`, `m=[tL]`, and `D⁻ ≤ D⁺`. **Corollary 3.4**: `t = (1+ε)^{1/d} = 1+ε'`, `ε'>0`: Theorem 2.1, density `t^d = 1+ε`; `t = (1-ε)^{1/d} = 1-ε'`, `0<ε'<1`: Theorem 2.3. (*With `𝒵_ε = 𝒵([(1+ε)L])` the density is `(1+ε)^d`, not `1+ε`.*)
+
+## Implementation notes
+* Items 3 and 4 use the private lemmas `lower_transfer` and `upper_transfer`, and item 4 also
+  `eventually_of_cover`.
+* Item 5: the two sequences are indexed by `Fin 2`.
+* NOTEBOOK: the sequence `[(1+ε)L]` of the paper skips integers; `[(1+ε)L] + 1` is used too.
+* NOTEBOOK: the density of `𝒵([(1+ε)L])` is `(1+ε)^d`, not `1+ε`.
+* SIMPLIFICATION: `density_eq_one` also follows from `exists_count_bounds`, whose proof does not use
+  Theorems 2.1, 2.3 and 3.2.
