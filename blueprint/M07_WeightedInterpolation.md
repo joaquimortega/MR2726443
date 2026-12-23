@@ -8,3 +8,7 @@
 6. **1 < q < ∞**: Riesz–Thorin, `TauCeti.eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_ne_top` (`TauCeti/MeasureTheory/Integral/RieszThorin.lean`). Complete Lean proof from the two endpoint bounds: `ineq2` in `scratch/rv2_c.lean`. `α = Fin n` with `μ = π_N⁻¹ • count` (a finite measure with `eLpNorm v q μ = (π_N⁻¹∑|v_j|^q)^{1/q}`), `X=Y=ℂ`, `β = 𝕊^d`, `ν = σ`,
    `T v =` class of `Q[v]`, linear. `p₀=q₀=1`, `p₁=q₁=∞`, `θ = 1-1/q`. `M₀ = C₃`, `M₁ = C₅`: `eLpNorm(T v) 1 ≤ C₃ eLpNorm v 1 μ`, `eLpNorm (T v) ∞ ≤ C₅ eLpNorm v ∞ μ` (`eLpNormEssSup` on `Fin n` for a multiple of the counting measure is the maximum: all points have positive mass).
    Every function on `Fin n` is a simple function (`SimpleFunc.ofFinite`). Conclusion raised to the power `q`. For `q = 1` it is 3. (`eLpNormEssSup_ennreal_smul_measure`, `eLpNormEssSup_count` for `q=∞`.)
+
+## Implementation notes
+- The bound `∫p(⟨u,w⟩)dσ(u) ≤ C/π_N` and the pointwise bound `|Q[v](u)| ≤ ∑_j|v_j|p(⟨u,z_j⟩)` are private lemmas, shared by the two endpoint estimates.
+- Inequality (2) is ported from the referee's `ineq2` (`scratch/rv2_c.lean`).

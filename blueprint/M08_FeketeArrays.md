@@ -6,3 +6,6 @@
 **Theorem 2.3**: `N = [(1-ε)L]`, `k = min(L-N, N)`; `N+k ≤ L`, `k ≤ N`; if `k = L-N` then `k+1 ≥ εL ≥ εN`, otherwise `N = k`: `N ≤ (1/ε+1)(k+1)`. `Q_L = Q[c_L] ∈ Π_{N+k} ⊆ Π_L`, `Q_L(z_j)=c_{L,j}`; by (2)
 `∫|Q_L|^p ≤ C/π_N ∑|c_{L,j}|^p ≤ C'/π_L∑|c_{L,j}|^p`, because `L+1 ≤ (N+1)/(1-ε)+1 ≤ C(N+1)` gives `π_L ≤ Cπ_N`. `π_N ≤ π_L` by monotonicity.
 **`UniformlySeparated.comp`**: `ε/(m(L)+1) ≥ ε/((|K|+1)(L+1))`.
+
+## Implementation notes
+- In `isMZ_comp` the bound `π_N ≤ Cπ_L` is not needed: `π_L ≤ π_N` gives the right inequality, and the left one uses Plancherel–Pólya at the degree `L`.
