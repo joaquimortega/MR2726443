@@ -367,7 +367,7 @@ section
 
 @[expose] public noncomputable section
 
-open MeasureTheory Metric Set Filter Module
+open MeasureTheory Set Filter Module
 
 open scoped Topology
 
@@ -461,7 +461,7 @@ section
 
 @[expose] public noncomputable section
 
-open MeasureTheory Metric Set Filter
+open Set Filter
 
 open scoped Polynomial Topology
 
