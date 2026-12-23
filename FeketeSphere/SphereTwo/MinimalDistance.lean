@@ -619,7 +619,7 @@ private lemma card_mul_le_of_subset_cap {δ : ℝ} (hδ : δ ∈ Ioo 0 (2 * Real
 
 /-- The choice of the radius: if `k > 2π` there is an arbitrarily large `α` for which the packing
 bound in the cap of radius `α/L` fails for all large `L`. -/
-private lemma exists_radius_eventually_lt {c k s : ℝ} (hk : 2 * Real.pi < k) (hs : 0 ≤ s)
+private lemma exists_radius_eventually_lt {c k s : ℝ} (hk : 2 * Real.pi < k)
     (α₀ : ℝ) : ∃ α : ℝ, α₀ ≤ α ∧ 0 < α ∧ ∀ᶠ L : ℕ in atTop,
       2 * (Real.pi + c * (1 / (L : ℝ)) ^ 2) * ((L : ℝ) ^ 2 * (1 - Real.cos ((α + s) / L))) <
         k * ((L : ℝ) ^ 2 * (1 - Real.cos (α / L))) := by
@@ -669,7 +669,7 @@ private lemma exists_geoDist_le_of_large {Z : TriangularArray 2} (hZ : IsFeketeA
   have hdens : ENNReal.ofReal 1 ≤ lowerDensity Z := by
     rw [(hZ.density_eq_one (by norm_num)).1, ENNReal.ofReal_one]
   obtain ⟨α₀, hα₀⟩ := (le_lowerDensity_iff Z).1 hdens ε₁ hε₁0
-  obtain ⟨α, hαα₀, hα0, han⟩ := exists_radius_eventually_lt (c := c) hk2 hs0.le α₀
+  obtain ⟨α, hαα₀, hα0, han⟩ := exists_radius_eventually_lt (c := c) (s := s) hk2 α₀
   refine ⟨α, hα0, ?_⟩
   set β := α + s with hβ
   have : 0 < β := by linarith
