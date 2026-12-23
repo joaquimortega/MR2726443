@@ -22,5 +22,3 @@
   not as a sum of binomial coefficients.
 * NOTEBOOK: p. 513 has `π_L ≃ L^d`; this needs `L ≥ 1`. With `L = 0` allowed, as in
   `exists_dimPoly_bounds`, the comparison is with `(L + 1)^d`.
-* `integrable_surface` (a continuous function on `𝕊^d` is integrable) is public, for the later
-  modules.

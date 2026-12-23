@@ -219,7 +219,7 @@ theorem exists_sum_kernel_far_le (hd : 1 ≤ d) : ∃ m₀ : ℕ, ∀ δ : ℝ, 
 private theorem integrable_norm_rpow_mul {p : ℝ} (hp : 0 ≤ p) (m L : ℕ) (Q : C(Sph d, ℂ))
     (u : Sph d) :
     Integrable (fun v ↦ ‖Q v‖ ^ p * ((1 + L * dist u v) ^ m)⁻¹) (surface d) := by
-  refine integrable_surface ?_
+  refine Continuous.integrable_of_compactSpace ?_
   refine ((map_continuous Q).norm.rpow_const fun _ ↦ Or.inr hp).mul ?_
   exact (by fun_prop : Continuous fun v ↦ (1 + L * dist u v) ^ m).inv₀
     fun v ↦ by positivity

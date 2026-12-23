@@ -1,0 +1,308 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "Equidistribution of Fekete points on the sphere (Marzo–Ortega-Cerdà 2010)"
+  description: >-
+    A Lean 4 / Mathlib formalization of J. Marzo, J. Ortega-Cerdà, "Equidistribution of Fekete points on
+    the sphere", Constr. Approx. 32 (2010), 513–521 (MR2726443, DOI 10.1007/s00365-009-9051-5).
+
+    Setting. The Fekete points of degree L of the sphere S^d are the points that maximize the determinant
+    of the interpolation problem for the spherical harmonics of degree at most L.
+
+    Main results formalized: Theorem 3.3 (the normalized counting measures of the Fekete points converge
+    in the weak-* topology to the normalized surface measure), Theorems 2.1 and 2.3 (small perturbations
+    of the degree give L^p-Marcinkiewicz–Zygmund arrays and L^p-interpolating arrays, 1 <= p <= infinity),
+    Theorem 3.2 (the density theorem of J. Marzo), Corollary 3.4 (the density conditions are sharp), and
+    the estimates of the minimal distance of the Fekete points of S^2.
+
+    Techniques. Weighted Lagrange interpolation with Jacobi polynomials, Riesz–Thorin interpolation,
+    Plancherel–Pólya inequalities, comparison of sampling and interpolating sets, areas of Voronoi cells.
+
+    The formalization was directed by an author of the paper (J. Ortega-Cerdà). NOTEBOOK.md records the
+    errors and gaps, the misprints, and the simplifications; a corrected version of the paper is
+    fixed/fekete_sphere_fixed.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "Equidistribution of Fekete points on the sphere"
+    authors: ["Jordi Marzo", "Joaquim Ortega-Cerdà"]
+    id: "Constr. Approx. 32 (2010), 513–521; DOI 10.1007/s00365-009-9051-5; MR2726443"
+    type: "article"
+    location: "the whole paper"
+    relationship: "formalizes"
+    note: >-
+      The gaps and errors found, and how they are repaired, are in NOTEBOOK.md.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/joaquimortega/AnalysisToolkit"
+    relationship: "builds-on"
+    note: "Dependency (v0.3.0, private): doubling measures and integrals; it fixes the versions of Mathlib and Tau Ceti."
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: "Dependency (commit b1f62893): dimensions of harmonic polynomials, Jacobi polynomials, Riesz–Thorin theorem."
+  - id: "MR2418285: J. Marzo, J. Ortega-Cerdà, Equivalent norms for polynomials on the sphere"
+    relationship: "builds-on"
+    note: "The files FeketeSphere/Sphere/ are taken from it (VENDORED.md)."
+
+classification:
+  arxiv: ["math.CA"]
+  msc2020: ["65D32", "33C55", "65T40", "11K36"]
+
+status:
+  scope: >-
+    Everything the paper proves, and the results that it quotes and uses (Reimer's separation, the
+    Plancherel–Pólya inequality, the density theorem of Marzo, Blümlinger's theorem, Fejes Tóth's bound),
+    without literature hypotheses. Not formalized: the comparison with elliptic Fekete points, line
+    bundles and roots of unity, the theorem on complete interpolating arrays quoted on p. 515, and
+    Molnár's inequality, which is replaced by a bound for the area of Voronoi cells. 9579 lines in
+    FeketeSphere/ (28 files); no sorry, axiom or native_decide; no linter warning with the Mathlib
+    standard set; 30 theorems checked by lake comparator.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "FeketeSphere.theorem2_1"
+      file: "FeketeSphere/FeketeArrays.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.theorem2_3"
+      file: "FeketeSphere/FeketeArrays.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.theorem3_2_mz"
+      file: "FeketeSphere/Densities.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.theorem3_2_interpolating"
+      file: "FeketeSphere/Densities.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.theorem3_3"
+      file: "FeketeSphere/Equidistribution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.theorem3_3_sum"
+      file: "FeketeSphere/Equidistribution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.corollary3_4_mz"
+      file: "FeketeSphere/Densities.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.corollary3_4_interpolating"
+      file: "FeketeSphere/Densities.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.IsFeketeArray.isMZ_comp"
+      file: "FeketeSphere/FeketeArrays.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.IsFeketeArray.density_eq_one"
+      file: "FeketeSphere/Densities.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.IsFeketeArray.density_perturb"
+      file: "FeketeSphere/Densities.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.IsFeketeArray.exists_count_bounds"
+      file: "FeketeSphere/Densities.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.IsFeketeArray.tendsto_empirical_cap"
+      file: "FeketeSphere/Equidistribution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.dimPoly_eq"
+      file: "FeketeSphere/Dimension.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.exists_isFeketeArray"
+      file: "FeketeSphere/Fekete.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.IsFekete.exists_lagrange"
+      file: "FeketeSphere/Fekete.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.isFekete_iff"
+      file: "FeketeSphere/Fekete.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.IsFekete.pi_div_le_geoDist"
+      file: "FeketeSphere/Reimer.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.exists_plancherelPolya"
+      file: "FeketeSphere/Separated.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.exists_integral_sq_jacobiPoly"
+      file: "FeketeSphere/JacobiSquare.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.exists_integral_rpow_weightedSum_le"
+      file: "FeketeSphere/WeightedInterpolation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.tendsto_integral_of_tendsto_cap"
+      file: "FeketeSphere/Equidistribution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.fejesToth"
+      file: "FeketeSphere/SphereTwo/MinimalDistance.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.kappa_bounds"
+      file: "FeketeSphere/SphereTwo/MinimalDistance.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.mul_fejesTothBound_le"
+      file: "FeketeSphere/SphereTwo/MinimalDistance.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.tendsto_mul_fejesTothBound"
+      file: "FeketeSphere/SphereTwo/MinimalDistance.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.IsFekete.exists_geoDist_le"
+      file: "FeketeSphere/SphereTwo/MinimalDistance.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.IsFeketeArray.exists_geoDist_le"
+      file: "FeketeSphere/SphereTwo/MinimalDistance.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.mul_fejesTothBound_le_succ"
+      file: "FeketeSphere/SphereTwo/MinimalDistance.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FeketeSphere.IsInterpolating.uniformlySeparated"
+      file: "FeketeSphere/Comparison.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: definitions, statements, a proof document per module, merging, the
+        corrected paper. Three independent referee agents reviewed the statements and the proof
+        documents, and checked many of the proofs in Lean. Each implementer worked in its own git worktree with a
+        memory-capped build wrapper; a script listed at every merge the statements that had changed.
+      cost:
+        wall_time: "one night (23 December 2026)"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guides for implementers and reviewers (blueprint/GUIDE_*.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers: proofs of the reviewed scaffold from the module documents, and the quality pass (blueprint/QUALITY_PASS.md)."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    d >= 1. Theorem 2.3 and the second part of Corollary 3.4 have the restriction epsilon < 1, which is necessary. The upper density is
+    defined with a supremum (it is printed with a minimum). L^infinity-interpolating arrays, not defined in the paper,
+    have bounded values and bounded polynomials. Theorem 3.2 is stated without the hypothesis of
+    uniform separation, so it is stronger than printed; its proof is new. Theorem 3.3 is
+    stated for all continuous complex functions. The proof of Theorem 3.3 uses Theorem 2.1 also for the
+    degrees [(1+epsilon)L]+1, because the degrees [(1+epsilon)L] skip some integers.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent referee agents (reviews/rv1, rv2, rv3)"
+    - "Joaquim Ortega-Cerdà (author of the source; direction)"
+  notes: >-
+    Definitions, statements and proof documents were reviewed before the implementation. The few statements
+    added or strengthened in answer to the reviews were not all reviewed again. The main statements are checked
+    by lake comparator against the self-contained FeketeSphereChallenge.lean.
+
+alignment:
+  namespace: "FeketeSphere"
+  note: "Definitions: FeketeSphere/Defs.lean; auxiliary ones in Sphere/Jacobi/Basic.lean (jacobiPoly), JacobiSquare.lean (peakPoly), Fekete.lean (lagrange), Separated.lean (IsSepAt), WeightedInterpolation.lean (weightedSum) and SphereTwo/MinimalDistance.lean (kappa, fejesTothBound). Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.

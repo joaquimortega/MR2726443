@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FeketeSphere.Sphere.Surface
+public import TauCeti.MeasureTheory.Integral.ContinuousMap
 public import TauCeti.RingTheory.MvPolynomial.Harmonic
 
 /-!
@@ -123,8 +124,7 @@ theorem sum_angDeriv_angDeriv {l : ℕ} {q : MvPolynomial (Fin (d + 1)) ℂ}
 /-- The restriction of a polynomial to the sphere is integrable. -/
 private theorem integrable_evalSph (p : MvPolynomial (Fin (d + 1)) ℂ) :
     Integrable (evalSph d p) (surface d) :=
-  (map_continuous (evalSph d p)).integrable_of_hasCompactSupport
-    (HasCompactSupport.of_compactSpace _)
+  (map_continuous (evalSph d p)).integrable_of_compactSpace
 
 /-- The integral of an angular derivative is zero. -/
 theorem integral_evalSph_angDeriv (i j : Fin (d + 1)) (q : MvPolynomial (Fin (d + 1)) ℂ) :

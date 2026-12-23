@@ -83,11 +83,6 @@ private theorem finiteDimensional_harmonicSpace (d l : ℕ) :
     exact le_iSup₂_of_le l le_rfl le_rfl
   exact Submodule.finiteDimensional_of_le h
 
-/-- A continuous function on the sphere is integrable for the surface measure. -/
-theorem integrable_surface {E : Type*} [NormedAddCommGroup E] {f : Sph d → E}
-    (hf : Continuous f) : Integrable f (surface d) :=
-  hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-
 private theorem star_mem_harmonicSpace {l : ℕ} {Q : C(Sph d, ℂ)} (hQ : Q ∈ harmonicSpace d l) :
     star Q ∈ harmonicSpace d l := by
   rw [harmonicSpace_eq_map] at hQ ⊢
@@ -108,8 +103,8 @@ private theorem polySpace_inf_harmonicSpace (hd : 1 ≤ d) (L : ℕ) :
     { toFun := fun P ↦ ∫ u, (P * star Q) u ∂(surface d)
       map_add' := fun P R ↦ by
         rw [add_mul]
-        exact integral_add (integrable_surface (map_continuous _))
-          (integrable_surface (map_continuous _))
+        exact integral_add (Continuous.integrable_of_compactSpace (map_continuous _))
+          (Continuous.integrable_of_compactSpace (map_continuous _))
       map_smul' := fun c P ↦ by
         rw [smul_mul_assoc]
         exact integral_smul c _ }
@@ -134,7 +129,7 @@ private theorem polySpace_inf_harmonicSpace (hd : 1 ≤ d) (L : ℕ) :
     exact Complex.ofReal_eq_zero.1 (integral_ofReal.symm.trans h0)
   have h2 : (fun u ↦ ‖Q u‖ ^ 2) =ᵐ[surface d] 0 :=
     (integral_eq_zero_iff_of_nonneg (fun u ↦ sq_nonneg _)
-      (integrable_surface ((map_continuous Q).norm.pow 2))).1 h1
+      (Continuous.integrable_of_compactSpace ((map_continuous Q).norm.pow 2))).1 h1
   have h3 : (fun u ↦ ‖Q u‖ ^ 2) = 0 :=
     (((map_continuous Q).norm.pow 2).ae_eq_iff_eq (surface d) continuous_const).1 h2
   exact ContinuousMap.ext fun u ↦ by simpa using congrFun h3 u
