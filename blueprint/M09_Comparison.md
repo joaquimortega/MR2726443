@@ -25,3 +25,7 @@ The proof of Marzo ([7, Theorem 1.6]) uses concentration operators as in Landau'
 * Item 8: `K = 1/η + 2` and `(1+2η)^d < 1 + e/4` with `e = min ε 1`, so only two factors are needed.
 * NOTEBOOK: the separation assumed in Theorem 3.2 of the paper is superfluous (items 4 and 5: the
   left MZ inequality replaces it, and interpolating arrays are always separated).
+
+* Item 4: `∑_jJ(z_j)^p` is bounded with `exists_integral_peakPoly_inner_le` of M07 (`K = 1/η`), which
+  gives `∫J ≤ C/π_L` directly.
+* `tendsto_floor_mul_div` (`[tL]/L → t`) is a public lemma of this module, also used in M10.

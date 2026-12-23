@@ -11,23 +11,15 @@ public import FeketeSphere.Sphere.Peak
 /-!
 # Comparison of sampling and interpolating sets (M09)
 
-The tools for the density theorem (Theorem 3.2 of the paper, quoted there from J. Marzo, J. Funct.
-Anal. 250 (2007), Theorem 1.6). The proof here is not the one of Marzo, with concentration
-operators. It compares the number of points of two sets in concentric caps (`exists_card_le`): if
-`w` has Lagrange functions in `Π_M` that decay away from the nodes, and the values at the points `z`
-control the supremum norm of `Π_M`, then `#(w ∩ B(u, r)) ≤ #(z ∩ B(u, r + s/L))` with `s` uniform.
-One of the two sets is a set of Fekete points, which has both properties up to a small change of the
-degree, moved by an isometry.
-
-## Implementation notes
-
-* The localized Lagrange functions of Fekete points and of interpolating arrays are obtained from
-  one private lemma, `exists_hasLocalizedLagrange_of_bounded`.
-* The bounds for the Lagrange functions of an interpolating array are obtained by contradiction,
-  with the infimum of the supremum norm (Nikolskii is applied before comparing the generations).
-* The sampling property of MZ arrays uses the left MZ inequality for the peak
-  polynomial itself, so that no separation is needed. NOTEBOOK: the separation assumed in
-  Theorem 3.2 of the paper is superfluous.
+The tools for the density theorem (Theorem 3.2 of J. Marzo and J. Ortega-Cerdà, *Equidistribution of
+Fekete points on the sphere*, quoted there from J. Marzo, J. Funct. Anal. 250 (2007),
+Theorem 1.6). The proof here is not the one of Marzo, with concentration operators. It compares the
+number of points of two sets in concentric caps (`exists_card_le`): if `w` has Lagrange functions in
+`Π_M` that decay away from the nodes, and the values at the points `z` control the supremum norm of
+`Π_M`, then `#(w ∩ B(u, r)) ≤ #(z ∩ B(u, r + s/L))` with `s` uniform. One of the two sets is a set
+of Fekete points, which has both properties up to a small change of the degree, moved by an
+isometry.
+Fekete points, which has both properties up to a small change of the degree, moved by an isometry.
 -/
 
 @[expose] public noncomputable section
@@ -49,7 +41,9 @@ def HasLocalizedLagrange (C : ℝ) (m L M : ℕ) {n : ℕ} (w : Fin n → Sph d)
     (∀ i j, F i (w j) = if i = j then 1 else 0) ∧
     ∀ i u, ‖F i u‖ * (1 + L * dist u (w i)) ^ m ≤ C
 
-/-- **Comparison.** -/
+/-- **Comparison.** If the points `w` are separated and have localized Lagrange functions in `Π_M`,
+and the values at the points `z` control the supremum norm of `Π_M`, then
+`#(w ∩ B(u, r)) ≤ #(z ∩ B(u, r + s/L))`, with `s` depending only on the constants. -/
 theorem exists_card_le (hd : 1 ≤ d) : ∃ m₀ : ℕ, ∀ C₁ C₂ δ : ℝ, 0 < δ → ∃ s : ℝ, 0 < s ∧
     ∀ L M : ℕ, 1 ≤ L → ∀ (n n' : ℕ) (w : Fin n → Sph d) (z : Fin n' → Sph d), IsSepAt δ L w →
       HasLocalizedLagrange C₁ m₀ L M w → IsSupSampling C₂ M z → ∀ (u : Sph d) (r : ℝ),
@@ -147,10 +141,7 @@ private theorem exists_hasLocalizedLagrange_of_bounded (hd : 1 ≤ d) (m : ℕ) 
     split_ifs with h
     · rw [← h, hJ1, mul_one]
     · rw [zero_mul]
-  have hx : dist u (w i) ≤ 2 := by
-    refine (dist_le_norm_add_norm (u : EuclideanSpace ℝ (Fin (d + 1))) (w i)).trans ?_
-    rw [norm_eq_of_mem_sphere u, norm_eq_of_mem_sphere (w i)]
-    norm_num
+  have hx : dist u (w i) ≤ 2 := dist_le_two u (w i)
   have : 0 ≤ dist u (w i) := dist_nonneg
   have hLx : 1 + L * dist u (w i) ≤ (1 + 2 / η) * (1 + k * dist u (w i)) := by
     have h1 : (L : ℝ) ≤ (k + 1) / η := by rw [le_div_iff₀ hη]; linarith
@@ -209,10 +200,9 @@ theorem IsMZ.exists_isSupSampling (hd : 1 ≤ d) {Z : TriangularArray d} {p : �
   have hq0 : 0 < p.toReal := by linarith
   set q := p.toReal
   obtain ⟨N, hN, hNik⟩ := exists_norm_rpow_le hd hq0
-  obtain ⟨I, hI, hint⟩ := exists_integral_peakPoly_le hd
-  obtain ⟨c₀, D, _, hD, hdim⟩ := exists_dimPoly_bounds hd
+  obtain ⟨I, hI, hint⟩ := exists_integral_peakPoly_inner_le hd (1 / η)
   -- total constant
-  set E := N * C * (C * D * (2 / η + 2) ^ d * I)
+  set E := N * C * (C * I)
   have hE : 0 < E := by positivity
   refine ⟨E ^ q⁻¹, fun L M k hk hMk f hf ↦ ?_⟩
   obtain ⟨u, hu⟩ := exists_norm_eq f
@@ -232,35 +222,21 @@ theorem IsMZ.exists_isSupSampling (hd : 1 ≤ d) {Z : TriangularArray d} {p : �
   have hl := hMZ L J (polySpace_mono (by omega) hJk)
   have hr := hMZ L (f * J) (polySpace_mono (by omega) (mul_mem_polySpace hf hJk))
   rw [ite_eq_right hptop] at hl hr
-  have hJint : ∫ v, ‖J v‖ ^ q ∂(surface d) ≤ I / (((k / 2 : ℕ) : ℝ) + 1) ^ d := by
-    refine le_trans (integral_mono ?_ ?_ fun v ↦ ?_) (hint (k/2) u)
-    · exact (Continuous.rpow_const (by fun_prop) fun _ ↦
-        Or.inr hq0.le).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  have hLk : (L : ℝ) ≤ 1 / η * (k + 1) := by
+    rw [one_div]
+    exact (le_inv_mul_iff₀ hη).2 hk
+  have hJint : ∫ v, ‖J v‖ ^ q ∂(surface d) ≤ I / dimPoly d L := by
+    refine le_trans (integral_mono ?_ ?_ fun v ↦ ?_) (hint L k hLk u)
+    · exact integrable_of_continuous_sph
+        (Continuous.rpow_const (by fun_prop) fun _ ↦ Or.inr hq0.le)
     · have : Continuous fun v : Sph d ↦ ‖J v‖ := by fun_prop
-      refine Integrable.congr (this.integrable_of_hasCompactSupport
-        (HasCompactSupport.of_compactSpace _)) (Eventually.of_forall hJn)
+      exact integrable_of_continuous_sph (this.congr hJn)
     · dsimp only
       rw [← hJn]
       simpa using Real.rpow_le_rpow_of_exponent_ge' (norm_nonneg _) (hJ1 v) zero_le_one hq
-  have hk2 : (k : ℝ) + 1 ≤ 2 * (((k / 2 : ℕ) : ℝ) + 1) := by
-    have : k + 1 ≤ 2 * (k / 2 + 1) := by omega
-    exact_mod_cast this
-  have hLk : (L : ℝ) + 1 ≤ (2 / η + 2) * (((k / 2 : ℕ) : ℝ) + 1) := by
-    have h1 : (L:ℝ) ≤ (k + 1) / η := by rw [le_div_iff₀ hη]; linarith
-    have h2 : ((k:ℝ) + 1) / η ≤ (2 * (((k / 2 : ℕ) : ℝ) + 1)) / η := by gcongr
-    have h3 : (2 * (((k / 2 : ℕ) : ℝ) + 1)) / η = 2 / η * (((k / 2 : ℕ) : ℝ) + 1) := by ring
-    have : (0:ℝ) ≤ ((k / 2 : ℕ) : ℝ) := Nat.cast_nonneg _
-    nlinarith
-  have hsumJ : ∑ j, ‖J (Z.pt L j)‖ ^ q ≤ C * D * (2 / η + 2) ^ d * I := by
+  have hsumJ : ∑ j, ‖J (Z.pt L j)‖ ^ q ≤ C * I := by
     have h1 := hl.1.trans hJint
-    rw [div_mul_eq_mul_div, div_le_iff₀ hπ, inv_mul_le_iff₀ hC] at h1
-    refine h1.trans ?_
-    have h2 : (dimPoly d L : ℝ) ≤ D * ((2 / η + 2) * (((k / 2 : ℕ) : ℝ) + 1)) ^ d :=
-      ((hdim L).2).trans (by gcongr)
-    calc C * (I / (((k / 2 : ℕ) : ℝ) + 1) ^ d * dimPoly d L)
-        ≤ C * (I / (((k / 2 : ℕ) : ℝ) + 1) ^ d *
-            (D * ((2 / η + 2) * (((k / 2 : ℕ) : ℝ) + 1)) ^ d)) := by gcongr
-      _ = _ := by rw [mul_pow]; field_simp
+    rwa [div_mul_eq_mul_div, div_le_div_iff_of_pos_right hπ, inv_mul_le_iff₀ hC] at h1
   set S := ⨆ j, ‖f (Z.pt L j)‖
   have hS : ∀ j, ‖f (Z.pt L j)‖ ≤ S := le_ciSup (Set.finite_range _).bddAbove
   have hS0 : 0 ≤ S := Real.iSup_nonneg fun _ ↦ norm_nonneg _
@@ -278,7 +254,7 @@ theorem IsMZ.exists_isSupSampling (hd : 1 ≤ d) {Z : TriangularArray d} {p : �
           gcongr
           exact hS j
       _ = N * C * (S ^ q * ∑ j, ‖J (Z.pt L j)‖ ^ q) := by simp_rw [← Finset.mul_sum]
-      _ ≤ N * C * (S ^ q * (C * D * (2 / η + 2) ^ d * I)) := by gcongr
+      _ ≤ N * C * (S ^ q * (C * I)) := by gcongr
       _ = E * S ^ q := by ring
   have := Real.rpow_le_rpow (by positivity) hfin (inv_nonneg.2 hq0.le)
   rwa [Real.rpow_rpow_inv (norm_nonneg _) hq0.ne', Real.mul_rpow hE.le (by positivity),
@@ -288,7 +264,6 @@ theorem IsMZ.exists_isSupSampling (hd : 1 ≤ d) {Z : TriangularArray d} {p : �
 theorem IsInterpolating.exists_lagrange (hd : 1 ≤ d) {Z : TriangularArray d} {p : ℝ≥0∞}
     (hp : 1 ≤ p) (hZ : IsInterpolating p Z) : ∃ C : ℝ, ∀ L (j : Fin (Z.card L)),
       ∃ f ∈ polySpace d L, (∀ k, f (Z.pt L k) = if j = k then 1 else 0) ∧ ‖f‖ ≤ C := by
-  classical
   -- it is enough to bound, for every choice `j(L)`, the best norm: argue by contradiction
   by_contra hcon
   push Not at hcon
@@ -387,6 +362,11 @@ theorem IsInterpolating.exists_hasLocalizedLagrange (hd : 1 ≤ d) {Z : Triangul
   choose f hf hfz hfB using hB
   exact ⟨C, fun L k hk ↦ hC L L k hk _ _ (f L) (hf L) (hfz L) (hfB L)⟩
 
+/-- `[tL] / L → t`. -/
+theorem tendsto_floor_mul_div {t : ℝ} (ht : 0 ≤ t) :
+    Tendsto (fun L : ℕ ↦ (⌊t * L⌋₊ : ℝ) / L) atTop (𝓝 t) :=
+  (tendsto_nat_floor_mul_div_atTop ht).comp tendsto_natCast_atTop_atTop
+
 /-- A set that controls the supremum norm of `Π_{L-[ηL]}` has at least `(1 - ε) π_L σ̃(B)` points in
 every cap `B` of radius at least `A/L`. -/
 theorem exists_le_count (hd : 1 ≤ d) {ε : ℝ} (hε : 0 < ε) :
@@ -413,9 +393,7 @@ theorem exists_le_count (hd : 1 ≤ d) {ε : ℝ} (hε : 0 < ε) :
   obtain ⟨s, hs, hcmp⟩ := hcard C₁ C 1 one_pos
   obtain ⟨t, ht, _, hcap⟩ := exists_normSurface_cap_le_mul hd (η := ε / 4) (by positivity)
   have hlim : Tendsto (fun L : ℕ ↦ ((L - 2 * ⌊η * L⌋₊ : ℕ) : ℝ) / L) atTop (𝓝 (1 - 2 * η)) := by
-    have h3 : Tendsto (fun L : ℕ ↦ (⌊η * (L : ℝ)⌋₊ : ℝ) / L) atTop (𝓝 η) :=
-      (tendsto_nat_floor_mul_div_atTop hη.le).comp tendsto_natCast_atTop_atTop
-    refine ((h3.const_mul 2).const_sub 1).congr' ?_
+    refine (((tendsto_floor_mul_div hη.le).const_mul 2).const_sub 1).congr' ?_
     filter_upwards [eventually_ge_atTop 1] with L hL
     have : (0:ℝ) < L := by exact_mod_cast hL
     have hf : 2 * ⌊η * (L:ℝ)⌋₊ ≤ L := by
@@ -492,9 +470,7 @@ theorem exists_count_le (hd : 1 ≤ d) {ε : ℝ} (hε : 0 < ε) :
   obtain ⟨s, hs, hcmp⟩ := hcard C C₂ δ hδ
   obtain ⟨t, ht, _, hcap⟩ := exists_normSurface_cap_le_mul hd (η := e / 4) (by positivity)
   have hlim : Tendsto (fun L : ℕ ↦ ((L + 2 * ⌊η * L⌋₊ : ℕ) : ℝ) / L) atTop (𝓝 (1 + 2 * η)) := by
-    have h3 : Tendsto (fun L : ℕ ↦ (⌊η * (L : ℝ)⌋₊ : ℝ) / L) atTop (𝓝 η) :=
-      (tendsto_nat_floor_mul_div_atTop hη.le).comp tendsto_natCast_atTop_atTop
-    refine ((h3.const_mul 2).const_add 1).congr' ?_
+    refine (((tendsto_floor_mul_div hη.le).const_mul 2).const_add 1).congr' ?_
     filter_upwards [eventually_ge_atTop 1] with L hL
     have : (0:ℝ) < L := by exact_mod_cast hL
     push_cast; field_simp
