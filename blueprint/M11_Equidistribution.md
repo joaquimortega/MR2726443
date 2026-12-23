@@ -10,3 +10,10 @@
 5. **Blümlinger.** `f` continuous, `ε>0`; by uniform continuity there is `r` with `|f(u)-f(v)| ≤ ε` if `d(u,v)<r` (chordal distance ≤ geodesic). `f_r(u) = s⁻¹∫_{B(u,r)}f dσ̃`, `s=σ̃(B(r))`; `|f_r-f| ≤ ε`. By Fubini `∫f_rdμ_L = s⁻¹∫f(v)μ_L(B(v,r))dσ̃(v) → s⁻¹∫f(v)s dσ̃(v) = ∫f dσ̃` by dominated convergence
    (bounded by `‖f‖`, `μ_L(B(v,r)) ≤ 1`, measurable in `v`). So `limsup|∫fdμ_L-∫fdσ̃| ≤ ε`.
 6. Theorem 3.3 is 4 and 5. The second form: `integral_empirical` and `normSurface = σ(𝕊^d)⁻¹•σ`.
+
+## Implementation notes
+- Step 2 is Fubini on `𝕊^d × 𝕊^d` for an open set, without the group `SO(d+1)`.
+- Step 4 uses `IsFeketeArray.exists_count_bounds` directly (with `ε/2`), instead of `density_eq_one` and M10.1; the total error is `ε`.
+- SIMPLIFICATION (not formalized): step 3 also follows from the argument of `cap_le_mul_of_forall_cap`, extended to general sets, and `μ_L(B(v,h)) ≤ 1/π_L`. The packing of disjoint caps of the written proof is what is formalized.
+- NOTEBOOK (p. 520): `μ_L(B(z,r+α/L) ∖ B(z,r-α/L)) → 0` needs, besides the uniform separation, that the measure of the annulus tends to `0` (continuity of the measure of a cap in its radius).
+- NOTEBOOK (p. 520): "for any large `z` and `L`" means "for any `z` and large `L`".

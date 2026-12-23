@@ -13,20 +13,6 @@ public import FeketeSphere.Densities
 Theorem 3.3 of the paper. The density inequalities at the scale `α/L` are averaged over a fixed cap
 (the convolution of the paper) and give `μ_L(B(z, r)) → σ̃(B(z, r))`; the convergence on all caps
 implies the weak-* convergence, which the paper quotes from Blümlinger.
-
-## Implementation notes
-
-* The convolution is Fubini on `𝕊^d × 𝕊^d` for an open set, without the group `SO(d+1)`.
-* For the caps, `IsFeketeArray.exists_count_bounds` is used directly (with `ε / 2`), instead of
-  `density_eq_one` and the meaning of the densities.
-* SIMPLIFICATION (not formalized): the measure of the thin annuli could also be bounded by
-  `cap_le_mul_of_forall_cap` for arbitrary sets and `μ_L(B(v, h)) ≤ 1 / π_L`; the packing of
-  disjoint caps of the written proof is what is formalized.
-* NOTEBOOK (p. 520): `μ_L(B(z, r + α/L) ∖ B(z, r - α/L)) → 0` needs, besides the uniform
-  separation, that the measure of the annulus tends to `0` (continuity of the measure of a cap in
-  its radius), see `UniformlySeparated.exists_empirical_annulus_le`.
-* NOTEBOOK (p. 520): "for any large `z` and `L`" means "for any `z` and large `L`".
-* Blümlinger's theorem is proved by averaging `f` over the caps of a fixed radius.
 -/
 
 @[expose] public noncomputable section
@@ -176,8 +162,8 @@ theorem UniformlySeparated.exists_empirical_annulus_le (hd : 1 ≤ d) {Z : Trian
       (Z.empirical L).real (cap z (r + ρ) \ cap z (r - ρ)) ≤ ε := by
   classical
   obtain ⟨ε₀, hε₀, hsep⟩ := hZ
-  obtain ⟨c, _C, hc, _, hcap⟩ := exists_normSurface_cap_bounds hd
-  obtain ⟨c', _C', hc', _, hdim⟩ := exists_dimPoly_bounds hd
+  obtain ⟨c, _, hc, _, hcap⟩ := exists_normSurface_cap_bounds hd
+  obtain ⟨c', _, hc', _, hdim⟩ := exists_dimPoly_bounds hd
   set K := c * c' * (ε₀ / 2) ^ d with hK_def
   have hK : 0 < K := mul_pos (mul_pos hc hc') (pow_pos (half_pos hε₀) d)
   let z₀ : Sph d := ⟨EuclideanSpace.single 0 1, by simp⟩
@@ -231,7 +217,7 @@ theorem UniformlySeparated.exists_empirical_annulus_le (hd : 1 ≤ d) {Z : Trian
   have hmono : cap z (r - 2 * ρ) ⊆ cap z (r + 2 * ρ) := fun w hw ↦
     lt_of_lt_of_le (b := r - 2 * ρ) hw (by linarith)
   have hsum : (S.card : ℝ) * (c * h ^ d) ≤ ε * K := by
-    calc (S.card : ℝ) * (c * h ^ d) = ∑ _j ∈ S, c * h ^ d := by
+    calc (S.card : ℝ) * (c * h ^ d) = ∑ _ ∈ S, c * h ^ d := by
           rw [Finset.sum_const, nsmul_eq_mul]
       _ ≤ ∑ j ∈ S, (normSurface d).real (cap (Z.pt L j) h) :=
           Finset.sum_le_sum fun j _ ↦ (hcap _ h hh hh4).1
