@@ -17,6 +17,8 @@ public import Mathlib.Analysis.SpecialFunctions.PolarCoord
 
 The integral of `x ↦ g(x/|x|)` over the unit ball of `ℝ³` is computed in two ways. Both sides
 carry the same factor `∫_0^1 R² dR`, which is cancelled without being evaluated.
+The function `g` is extended to `ℝ³` with `Function.extend`. The helper `lintegral_Ioo_sin` is
+public because `FeketeSphere.SphereTwo.Cell` uses it.
 -/
 
 @[expose] public noncomputable section

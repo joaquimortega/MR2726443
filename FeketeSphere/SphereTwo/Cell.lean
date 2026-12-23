@@ -18,12 +18,12 @@ paper the inequality of Molnár.
 
 ## Implementation notes
 
-* The slice of the cell at the longitude `x` is taken to be `θ < arccos (cos R + ∑_w k_w x)`,
-  where `k_w x` is the area cut by the point `w` (zero off its arc). This set is contained in the
-  cell without knowing that the arcs are disjoint; disjointness (`not_three`) is only used to bound
-  the sum of the lengths of the arcs by `2π`.
-* The monotonicity of `ψ ↦ cos (ψ x) / cos ψ` is proved with the addition formulas instead of a
-  derivative.
+* SIMPLIFICATION. The slice of the cell at the longitude `x` is taken to be
+  `θ < arccos (cos R + ∑_w k_w x)`, where `k_w x` is the area cut by the point `w` (zero off its
+  arc). This set is contained in the cell without knowing that the arcs are disjoint; disjointness
+  (`not_three`) is only used to bound the sum of the lengths of the arcs by `2π`.
+* SIMPLIFICATION. The monotonicity of `ψ ↦ cos (ψ x) / cos ψ` is proved with the addition formulas
+  instead of a derivative.
 -/
 
 @[expose] public noncomputable section
@@ -620,7 +620,7 @@ private theorem IsEquilateral.le_surface_cell_north {δ A R : ℝ} (h : IsEquila
       (surface 2).real
         {u | geoDist northPole u < R ∧ ∀ w ∈ W, geoDist northPole u < geoDist w u} := by
   obtain ⟨hR0, hR1⟩ := h.radius_mem
-  obtain ⟨hδ0, _⟩ := h.side_mem
+  obtain ⟨hδ0, -⟩ := h.side_mem
   have : 0 < Real.pi := Real.pi_pos
   have htanR : 0 < Real.tan R := Real.tan_pos_of_pos_of_lt_pi_div_two hR0 hR1
   have hcosR : 0 < Real.cos R := Real.cos_pos_of_mem_Ioo ⟨by linarith, hR1⟩
