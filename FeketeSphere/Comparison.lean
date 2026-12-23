@@ -25,7 +25,7 @@ degree, moved by an isometry.
   one private lemma, `exists_hasLocalizedLagrange_of_bounded`.
 * The bounds for the Lagrange functions of an interpolating array are obtained by contradiction,
   with the infimum of the supremum norm (Nikolskii is applied before comparing the generations).
-* SIMPLIFICATION: the sampling property of MZ arrays uses the left MZ inequality for the peak
+* The sampling property of MZ arrays uses the left MZ inequality for the peak
   polynomial itself, so that no separation is needed. NOTEBOOK: the separation assumed in
   Theorem 3.2 of the paper is superfluous.
 -/

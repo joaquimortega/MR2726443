@@ -17,3 +17,11 @@ The proof of Marzo ([7, Theorem 1.6]) uses concentration operators as in Landau'
 8. **`exists_count_le`.** Choose `η` with `(1+2η)^d ≤ 1+ε/4` (and `ε ≤ 1` without loss of generality), `k=[ηL]`, `N = L+2k`, `M = L+k = N-k`; `z` has localized functions in `Π_M`; `w` Fekete of degree `N`: by 3 they control `Π_M`, `N ≤ (1+2η)L ≤ K(k+1)`, `K = (1+2η)/η`, `k ≤ N`. By 1 and `exists_card_mem_cap_le`,
    `#(z∩B(u,r)) ≤ #(Tw∩B(u,r+s/L)) ≤ π_Nσ̃(B(u,r+s/L))`; `(1-t)(r+s/L) ≤ r` if `r ≥ A/L`, `A ≥ s/t`: `σ̃(B_{r+s/L}) ≤ (1+η')σ̃(B_r)`. And `π_N/π_L → (1+2η)^d`.
 **Complete Lean proofs by referee rv2** (read-only, `scratch/` of the main folder): `card_le`, `mz_sampling`, `interp_sep` (`rv2_b.lean`), `le_count`, `interp_lagrange`, `cover`, `cover'` (`rv2_d.lean`), `count_le`, `lower_of_comp` (`rv2_f.lean`), `lower_iff` (`rv2_a.lean`), `conv_lower`, `cont_geo` (`rv2_e.lean`).
+
+## Implementation notes
+* Items 2 and 6 share one private lemma, `exists_hasLocalizedLagrange_of_bounded`.
+* Item 5: by contradiction, with the infimum of `‖f‖` instead of that of `N(f)`; Nikolskii is applied
+  before comparing the generations.
+* Item 8: `K = 1/η + 2` and `(1+2η)^d < 1 + e/4` with `e = min ε 1`, so only two factors are needed.
+* NOTEBOOK: the separation assumed in Theorem 3.2 of the paper is superfluous (items 4 and 5: the
+  left MZ inequality replaces it, and interpolating arrays are always separated).
